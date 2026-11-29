@@ -113,6 +113,7 @@
         notes.append(el('p','Use energy, capacity and resource measurements for the same plant, period and meter boundary. These KPIs do not diagnose equipment faults or establish curtailed energy.'));
         $('kpi-results').hidden=false;$('kpi-export').disabled=false;$('kpi-status').textContent='Calculated from your entered data. Inputs and results have not been uploaded or saved permanently.';
       }catch(e){$('kpi-status').textContent='Check inputs: '+e.message}
+      $('kpi-form').dispatchEvent(new CustomEvent('slgi:kpi-calculated',{detail:{valid:!$('kpi-results').hidden}}));
     });
     $('kpi-export').addEventListener('click',()=>{if(!calculation)return;download([['SLGI user-entered plant KPI worksheet'],['Not independently verified; no curtailment attribution'],['INPUT','VALUE'],...Object.entries(calculationInputs),['RESULT','VALUE'],...Object.entries(calculation).filter(([k,v])=>typeof v==='number'),['Warnings',calculation.warnings.join(' | ')],['Formulae','AC CF = kWh / (kWac × 24 × days); PR = kWh / (kWp × POA kWh/m²) at 1 kW/m² reference; hydro kW = 9.80665 × flow m³/s × net head m × efficiency / 100']],'SLGI-plant-KPIs-'+calculationInputs.start+'.csv')});
     return {context};

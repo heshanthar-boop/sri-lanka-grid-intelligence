@@ -91,6 +91,11 @@
     const link = event.target.closest('a[href^="#"]');
     if (!control && !link) return;
     const id = control ? control.dataset.openTab : link.getAttribute('href').slice(1);
+    if (id === 'main-content') {
+      event.preventDefault();
+      document.getElementById(id).focus();
+      return;
+    }
     if (!control && !id.startsWith('view-') && !document.getElementById(id)?.closest('[data-panel]')) return;
     event.preventDefault();
     if (id === 'calendar') {

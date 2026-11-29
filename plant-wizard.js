@@ -21,11 +21,9 @@
     showStep(2);
   });
   for(const button of document.querySelectorAll('[data-kpi-go]'))button.addEventListener('click',()=>showStep(Number(button.dataset.kpiGo)));
-  form.addEventListener('submit',()=>{
-    queueMicrotask(()=>{
-      if(!byId('kpi-results').hidden)showStep(3);
-      else byId('kpi-status').focus();
-    });
+  form.addEventListener('slgi:kpi-calculated',event=>{
+    if(event.detail.valid)showStep(3);
+    else byId('kpi-status').focus();
   });
   byId('kpi-status').tabIndex=-1;
   byId('kpi-sample').addEventListener('click',()=>{
