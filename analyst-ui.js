@@ -50,7 +50,7 @@
       metric(cards,'Peak reading',number(c.current.peak)+' MW','At '+time(c.current.peakIndex)+' · '+selected.date);
       metric(cards,'Largest gap',signed(c.difference[c.largestIndex])+' MW','At '+time(c.largestIndex)+' · same time of day');
       result.append(cards);
-      chart(result,[{name:selected.date,values:A.valuesFor(selected,r.source),color:'#153e35'},{name:reference.date,values:A.valuesFor(reference,r.source),color:'#0876bd'}]);
+      chart(result,[{name:selected.date,values:A.valuesFor(selected,r.source),color:'#153e35'},{name:reference.date,values:A.valuesFor(reference,r.source),color:'#005c9b'}]);
       const weekday=date=>new Intl.DateTimeFormat('en-LK',{weekday:'long',timeZone:'UTC'}).format(new Date(date+'T00:00:00Z'));
       paragraph(result,`${selected.date} is ${weekday(selected.date)}${root.SLGIHolidays?.data[selected.date]?' · '+root.SLGIHolidays.data[selected.date]:''}. ${reference.date} is ${weekday(reference.date)}${root.SLGIHolidays?.data[reference.date]?' · '+root.SLGIHolidays.data[reference.date]:''}. Weather, source coverage and operating conditions may differ.`);
       const shifts=A.sourceChanges(selected,reference);
@@ -69,7 +69,7 @@
       const screen=r.screen;result.append(el('h4','Do any readings stand out?'));
       if(!screen.ready){paragraph(result,screen.reason+' The screen needs at least four complete matching weekdays from the previous eight weeks.','analysis-answer');return}
       paragraph(result,`${screen.flags.length} of 96 readings fall outside the historical screening band for ${r.sourceName}. The reference uses ${screen.days.length} previous matching weekdays.`,'analysis-answer');
-      chart(result,[{name:r.selected.date,values:A.valuesFor(r.selected,r.source),color:'#153e35'},{name:'Historical median',values:screen.points.map(p=>p.median),color:'#0876bd'}],{band:screen.points,flags:screen.flags});
+      chart(result,[{name:r.selected.date,values:A.valuesFor(r.selected,r.source),color:'#153e35'},{name:'Historical median',values:screen.points.map(p=>p.median),color:'#005c9b'}],{band:screen.points,flags:screen.flags});
       paragraph(result,'This is a descriptive statistical screen. A flag is not evidence of a trip, outage, fault or curtailment; no flags does not prove normal operation.','analysis-caution');
       const list=el('div',null,'analysis-flags');screen.flags.slice().sort((a,b)=>Math.abs(b.deviation)-Math.abs(a.deviation)).slice(0,5).forEach(point=>{const row=el('div'),button=el('button','Inspect on chart');button.type='button';button.addEventListener('click',()=>adapter.inspect(point.index));row.append(el('strong',time(point.index)+' · '+number(point.value)+' MW'),el('span',signed(point.deviation)+' MW from historical median'),button);list.append(row)});result.append(list);
       const details=el('details',null,'analysis-method');details.append(el('summary','How the screening band is calculated'));paragraph(details,'At each quarter-hour label: median ± max(30 MW, 3 × 1.4826 × median absolute deviation). The 30 MW floor and multiplier are screening choices, not utility protection settings or a validated confidence interval. Matching weekdays do not control for holidays, weather, source coverage or dispatch changes.');paragraph(details,'Reference dates: '+screen.days.join(', '));result.append(details);
