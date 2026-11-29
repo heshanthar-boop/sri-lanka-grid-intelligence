@@ -93,6 +93,31 @@ async function test() {
   assert.ok(await page.locator('#analysis-workspace').isVisible());
   await noOverflow(page,'Explore 360');
   output('Explore chips, keyboard, readings table, CSV and period changes');
+  await page.locator('#energy-panel > summary').click();
+  const energyRows=page.locator('#energy-table tbody tr');
+  const solarEnergy=energyRows.filter({has:page.getByRole('rowheader',{name:'Source: Solar',exact:true})});
+  const readDay=JSON.parse(await fs.readFile(path.join(project,'data/days/2026-11-25.json'),'utf8'));
+  const expected=readDay.groups.Solar.reduce((total,mw)=>total+mw,0)/4;
+  await solarEnergy.waitFor();
+  assert.ok(Math.abs(Number((await solarEnergy.locator('td').first().textContent()).replaceAll(',',''))-expected)<0.01);
+  await page.locator('#energy-unit').selectOption('kWh');
+  assert.ok(Math.abs(Number((await solarEnergy.locator('td').first().textContent()).replaceAll(',',''))-expected*1000)<0.01);
+  await page.locator('#energy-window').selectOption('day');
+  assert.match(await solarEnergy.locator('td').last().textContent(),/48 \/ 48/);
+  await page.locator('#energy-window').selectOption('all');
+  for(const [period,from] of [['week','2026-11-23'],['month','2026-11-01'],['six','2026-05-26']]){
+    await page.locator('#energy-period').selectOption(period);
+    await page.waitForFunction(start=>document.querySelector('#energy-status').textContent.includes(start),from,{timeout:25000});
+    await solarEnergy.waitFor();
+  }
+  await page.locator('#energy-daily > summary').click();
+  await page.waitForFunction(()=>document.querySelectorAll('#energy-daily-table tbody tr').length>90);
+  assert.match(await page.locator('#energy-daily-table tbody tr').first().textContent(),/2026-05-26/);
+  assert.match(await page.locator('#energy-daily-table tbody tr').last().textContent(),/2026-11-25/);
+  assert.equal(await page.locator('#energy-incomplete').isVisible(),true);
+  await noOverflow(page,'Energy 360px');
+  output('Energy Day, Week, Month, 6 months, kWh/MWh and missing-data coverage');
+  await page.locator('#energy-panel > summary').click();
   await nav(page,'My Plant');
   await page.locator('[data-kpi-tech=hydro]').click();
   await page.locator('#kpi-sample').click();
@@ -137,6 +162,11 @@ async function test() {
   await nav(page,'Today');
   assert.equal(await page.locator('#peak').textContent(),'25 MW');
   assert.equal(await page.locator('#solar-peak').textContent(),'No readings');
+  await page.locator('#language-select').selectOption('si');
+  await page.waitForFunction(()=>document.querySelector('#today-headline').textContent.includes('වාර්තා වූ'));
+  assert.match(await page.locator('#today-headline').textContent(),/25 MW/);
+  assert.match(await page.locator('#tab-explore').textContent(),/දත්ත බලන්න/);
+  assert.match(await page.locator('#energy-panel > summary').textContent(),/ඇස්තමේන්තු/);
   await page.locator('#language-select').selectOption('ta');
   await page.waitForFunction(()=>document.querySelector('#tab-today').textContent.includes('இன்று'));
   await page.locator('#language-select').selectOption('en');
@@ -147,11 +177,14 @@ async function test() {
   desktop.on('pageerror',err=>errors.push(String(err)));
   await desktop.goto(base+'#view-explore?date=2026-11-25&source=g%3ASolar');
   await desktop.locator('#chart svg').waitFor();
-  await noOverflow(desktop,'Desktop dark 1440');
+  await noOverflow(desktop,'Desktop 1440');
+  assert.equal(await desktop.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'light');
+  assert.equal(await desktop.locator('#chart').evaluate(node=>getComputedStyle(node).backgroundColor),'rgb(255, 255, 255)');
+  assert.equal(await desktop.locator('#chart svg polyline').first().getAttribute('stroke'),'#b24700');
   assert.equal(await desktop.locator('[data-source-chip=solar]').getAttribute('aria-pressed'),'true');
   assert.equal(await desktop.locator('[data-source-chip=wind]').getAttribute('aria-pressed'),'false');
   assert.deepEqual(errors,[]);
-  output('Desktop dark mode and shareable URL');
+  output('Light dashboard with dark OS preference and shareable URL');
   await browser.close();
 }
 test().then(()=>server.close(),error=>{console.error(error);server.close();process.exit(1)});

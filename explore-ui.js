@@ -41,7 +41,10 @@ function setReadings(model){
   readings=model;
   const panel=document.getElementById('readings-panel');
   document.getElementById('export-readings').disabled=!model;
-  if(changed&&panel.open)renderReadings();
+  if(changed){
+    if(panel.open)renderReadings();
+    SLGIEnergyPanel.update(model,period,current,archiveDates,fetchDay);
+  }
 }
 function readingLabels(){
   if(period!=='day')return readings.labels.map(label=>label.replace(' ','T')+'+05:30');
