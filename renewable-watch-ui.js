@@ -7,7 +7,7 @@
     let report=null,ticket=0,initialized=false,selectedDate=null;
     const run=$('watch-run'),status=$('watch-status'),results=$('watch-results');
     const kinds=()=>$('watch-source').value==='both'?['solar','hydro']:[$('watch-source').value];
-    function invalidate(){ticket++;report=null;selectedDate=null;results.hidden=true;$('watch-export').disabled=true;run.disabled=!initialized;run.textContent='Check this month';status.textContent='Settings changed. Screen the month to update the calendar.'}
+    function invalidate(){ticket++;report=null;selectedDate=null;results.hidden=true;$('watch-export').disabled=true;run.disabled=!initialized;SLGILanguage.set(run,"watch.run",{},"Check this month");status.textContent='Settings changed. Screen the month to update the calendar.'}
     function context(){
       if(initialized)return;const dates=adapter.dates();if(!dates.length)return;
       const months=[...new Set(dates.map(date=>date.slice(0,7)))].sort().reverse(),select=$('watch-month');
@@ -49,8 +49,8 @@
       add('rect',{x:x(start),y:T,width:x(end)-x(start),height:H-T-B,fill:'#eef4df'});
       for(let i=0;i<4;i++){const v=max*(1-i/3);add('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:'#dfe8df'});add('text',{x:L-7,y:y(v)+4,'text-anchor':'end','font-size':12,fill:'#5d786a'},Math.round(v))}
       add('text',{x:3,y:12,'font-size':12,fill:'#5d786a'},'MW');
-      if(s.baseline)add('polyline',{points:s.baseline.map((v,i)=>`${x(i)},${y(v)}`).join(' '),fill:'none',stroke:'#8a9d91','stroke-width':2,'stroke-dasharray':'5 4'});
-      add('polyline',{points:s.values.map((v,i)=>`${x(i)},${y(v)}`).join(' '),fill:'none',stroke:s.kind==='solar'?'#a16c10':'#087d93','stroke-width':2.5});
+      if(s.baseline)add('polyline',{points:s.baseline.map((v,i)=>`${x(i)},${y(v)}`).join(' '),fill:'none',stroke:'#526c5d','stroke-width':2,'stroke-dasharray':'5 4'});
+      add('polyline',{points:s.values.map((v,i)=>`${x(i)},${y(v)}`).join(' '),fill:'none',stroke:s.kind==='solar'?'#b24700':'#007582','stroke-width':2.5});
       s.flaggedIndices.forEach(i=>add('circle',{cx:x(i),cy:y(s.values[i]),r:3.3,fill:'#be542a',stroke:'#fff','stroke-width':1}));
       [0,47,95].forEach(i=>add('text',{x:x(i),y:H-9,'text-anchor':i===0?'start':i===95?'end':'middle','font-size':12,fill:'#5d786a'},C.clock(i)));
       wrap.append(svg);parent.append(el('p',`Solid: ${s.date}. ${s.baseline?'Dashed: median of '+s.referenceDays.length+' preceding complete days.':'Historical reference unavailable: fewer than four comparable days.'} Shading: screening window. Orange: flagged readings.`,'watch-chart-key'));
@@ -84,7 +84,7 @@
     }
     async function scan(){
       if(!initialized)return;const month=$('watch-month').value,[start,end]=$('watch-window').value.split('-').map(Number),relativeDrop=Number($('watch-drop').value),minSamples=Number($('watch-samples').value),request=++ticket;
-      report=null;results.hidden=true;$('watch-export').disabled=true;run.disabled=true;run.textContent='Screening…';status.textContent='Loading archived month and previous seven days…';
+      report=null;results.hidden=true;$('watch-export').disabled=true;run.disabled=true;SLGILanguage.clear(run);run.textContent='Screening…';status.textContent='Loading archived month and previous seven days…';
       try{
         const monthDates=C.monthDates(month),available=new Set(adapter.dates()),targets=[...new Set([...monthDates,...Array.from({length:7},(_,i)=>A.shiftDate(monthDates[0],-i-1))])].filter(date=>available.has(date)),days={},failed=[];
         let cursor=0,completed=0;

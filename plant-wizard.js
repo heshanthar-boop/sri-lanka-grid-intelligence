@@ -14,7 +14,9 @@
   function setTechnology(kind){
     byId('kpi-kind').value=kind;
     byId('kpi-kind').dispatchEvent(new Event('change'));
-    byId('kpi-step-2').textContent=kind==='hydro'?'Enter mini hydro readings':'Enter solar PV readings';
+    const title=byId('kpi-step-2').querySelector('[data-i18n]');
+    SLGILanguage.set(title,kind==='hydro'?'plant.hydroReadings':'plant.solarReadings',{},
+      kind==='hydro'?'Enter mini hydro readings':'Enter solar PV readings');
   }
   for(const button of document.querySelectorAll('[data-kpi-tech]'))button.addEventListener('click',()=>{
     setTechnology(button.dataset.kpiTech);
@@ -37,10 +39,11 @@
     for(const [key,value] of Object.entries({...common,...samples[kind]}))byId('kpi-'+key).value=value;
     byId('kpi-advanced').open=true;
     showStep(2);
-    byId('kpi-status').textContent='Example readings loaded. Select Show results to calculate.';
+SLGILanguage.set(byId('kpi-status'),"plant.sampleLoaded",{},"Example readings loaded. Select Show results to calculate.");
   });
   byId('kpi-boundary').addEventListener('change',()=>{
-    byId('kpi-meter-note').textContent=byId('kpi-boundary').value==='export'?'Meter basis: net export.':'Meter basis: total plant AC generation.';
+    const label=byId('kpi-boundary').value==='export'?'plant.export':'plant.generation';
+    SLGILanguage.set(byId('kpi-meter-note'),label,{},byId('kpi-boundary').selectedOptions[0].textContent);
   });
   byId('print-checklist').addEventListener('click',()=>{
     document.body.classList.add('print-checklist');

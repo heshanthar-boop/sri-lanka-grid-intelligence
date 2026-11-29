@@ -7,13 +7,15 @@ function renderToday(day, daylightHydro, nightHydro) {
     'solar-peak': solar?.length ? Math.max(...solar) : NaN};
   for (const [id, value] of Object.entries(values)) {
     $(id).classList.remove('skeleton');
-    $(id).textContent = power(value);
+    if(Number.isFinite(value)){SLGILanguage.clear($(id));$(id).textContent=power(value);}
+    else SLGILanguage.set($(id),"today.missing",{},"No readings");
   }
   const groups = Object.entries(day.groups);
   const daytime = groups.map(([name, readings]) => [name, readings.slice(24,72).reduce((sum, value) => sum + value, 0)])
     .sort((a,b) => b[1]-a[1]);
-  const leader = daytime[0]?.[1] > 0 ? ' ' + daytime[0][0] + ' led during the day.' : '';
-  $('today-headline').textContent = 'On ' + prettyDate(day.date) + ', peak reported output was ' + power(peak) + '.' + leader;
+  const source=daytime[0]?.[1]>0?daytime[0][0]:null;
+  SLGILanguage.set($('today-headline'),source?'today.leader':'today.headline',{date:prettyDate(day.date),peak:power(peak),source},
+    source?"On {date}, peak reported output was {peak}. {source} led during the day.":"On {date}, peak reported output was {peak}.");
   const total = day.total.reduce((sum,value) => sum + value, 0);
   const sourceTotals = groups.map(([name, readings]) => [name, readings.reduce((sum,value) => sum + value, 0)])
     .sort((a,b) => b[1]-a[1]);
@@ -32,9 +34,12 @@ function renderToday(day, daylightHydro, nightHydro) {
     icon.style.setProperty('--source',color(name));
     const share = gross>0&&value>0 ? 100*value/gross : 0;
     const reported = total ? 100*value/total : NaN;
-    const detail = el('small',Number.isFinite(reported) ? fmt(reported)+'% of reported net total' : 'Net share unavailable');
-    if(value<0)detail.append(' · net charging / withdrawal');
-    row.append(icon,el('span',name),el('strong',share>0?fmt(share)+'%':'Outside ring'),detail);
+    const detail=el('small','');
+    if(!Number.isFinite(reported))SLGILanguage.set(detail,"today.noShare",{},"Net share unavailable");
+    else SLGILanguage.set(detail,value<0?'today.netCharging':'today.netShare',{share:fmt(reported)},
+      value<0?"{share}% of reported net total · net charging / withdrawal":"{share}% of reported net total");
+    const valueLabel=share>0?el('strong',fmt(share)+'%'):SLGILanguage.set(el('strong',''),"today.outsideRing",{},"Outside ring");
+    row.append(icon,el('span',name),valueLabel,detail);
     legend.append(row);
     if(!share)continue;
     const segment = document.createElementNS(svg.namespaceURI,'circle');
@@ -48,7 +53,7 @@ function renderToday(day, daylightHydro, nightHydro) {
   }
   $('mix-chart').classList.remove('skeleton');
   $('mix-chart').replaceChildren(gross>0?svg:el('p','No positive source readings'));
-  $('mix-caption').textContent='Ring shows positive reported output. Net shares include charging and other negative readings.';
+SLGILanguage.set($('mix-caption'),"today.mixInfo",{},"Ring shows positive reported output. Net shares include charging and other negative readings.");
   $('today-body').hidden=false;
   $('today-body').setAttribute('aria-busy','false');
   document.dispatchEvent(new CustomEvent('slgi:source-icons',{detail:legend}));
@@ -66,7 +71,8 @@ document.getElementById('copy-link').addEventListener('click',async()=>{
   try{
     await navigator.clipboard.writeText(location.href);
     status.textContent='Link copied';
-    button.textContent='Copied';
-    setTimeout(()=>{button.textContent='Copy link'},1800);
+    const label=button.querySelector('[data-i18n]')||button;
+    SLGILanguage.set(label,"utility.copied",{},"Copied");
+    setTimeout(()=>{SLGILanguage.set(label,"utility.copy",{},"Copy link")},1800);
   }catch(_){window.prompt('Copy this link',location.href)}
 });

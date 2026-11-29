@@ -28,7 +28,7 @@
       function add(tag,attrs,text){const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,String(v)));if(text!==undefined)n.textContent=text;svg.append(n)}
       for(let i=0;i<=3;i++){const v=max*i/3;add('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:'#dce5eb'});add('text',{x:L-8,y:y(v)+4,'text-anchor':'end',fill:'#536576','font-size':13},String(Math.round(v)))}
       add('text',{x:5,y:14,fill:'#536576','font-size':12},'MW');
-      if(r.reference)add('line',{x1:L,x2:W-R,y1:y(r.reference.median),y2:y(r.reference.median),stroke:'#8b9dac','stroke-dasharray':'5 4'});
+      if(r.reference)add('line',{x1:L,x2:W-R,y1:y(r.reference.median),y2:y(r.reference.median),stroke:'#5a6f7e','stroke-dasharray':'5 4'});
       let segment=[];const flush=()=>{if(segment.length>1)add('polyline',{points:segment.join(' '),fill:'none',stroke:'#087f8c','stroke-width':3});segment=[]};
       r.rows.forEach((row,i)=>{if(!row.stats){flush();return}segment.push(x(i)+','+y(row.stats.windowMean));add('circle',{cx:x(i),cy:y(row.stats.windowMean),r:row.date===r.anchor?5:3.5,fill:row.date===r.anchor?'#0d253d':'#087f8c'})});flush();
       [...new Set([0,Math.floor((r.rows.length-1)/2),r.rows.length-1])].forEach(i=>add('text',{x:x(i),y:H-12,'text-anchor':i===0?'start':i===r.rows.length-1?'end':'middle',fill:'#536576','font-size':13},r.rows[i].date.slice(5)));
@@ -95,24 +95,38 @@
         const r=P.measuredKPIs(input),exported=$('kpi-boundary').value==='export';calculation=r;calculationInputs={...input,start,end,boundary:$('kpi-boundary').value};
         const metrics=$('kpi-metrics');metrics.replaceChildren();
         function resultCard(title,value,note,status='measured'){
-          card(metrics,title,value,note);
+          card(metrics,'',value,'');
           const result=metrics.lastElementChild;
           result.dataset.status=status;
-          result.append(el('span',{measured:'Calculated',review:'Check result',missing:'Optional input missing'}[status],'slgi-result-badge'));
+          title(result.firstElementChild);
+          note(result.lastElementChild);
+          const badge=el('span','','slgi-result-badge');
+          const labels={measured:'Calculated',review:'Check result',missing:'Optional input missing'};
+          SLGILanguage.set(badge,'kpi.'+status,{},labels[status]);
+          result.append(badge);
         }
-        resultCard('Capacity factor',fmt(r.capacityFactor)+'%',exported?'Net export compared with running at full AC output throughout the period.':'Generation compared with running at full AC output throughout the period.',r.capacityFactor>100?'review':'measured');
-        resultCard('Full-load hours',fmt(r.fullLoadHours)+' h','Your energy is equal to this many hours at full output.');
-        resultCard('Average daily energy',fmt(r.dailyKWh)+' kWh/day','Your measured energy divided by the number of days.');
-        resultCard('Budget variance',r.budgetVariance===null?'No budget':signed(r.budgetVariance)+' kWh',r.budgetPercent===null?'Add your energy budget to compare.':signed(r.budgetPercent)+'% compared with your energy budget.',r.budgetVariance===null?'missing':r.budgetVariance<0?'review':'measured');
+        const word=(key,fallback,params={})=>node=>SLGILanguage.set(node,key,params,fallback);
+        const phrase=(key,fallback)=>SLGILanguage.text(key,{},fallback);
+        resultCard(word('kpi.cf','Capacity factor'),fmt(r.capacityFactor)+'%',
+          exported?word('kpi.cfExport',"Net export compared with running at full AC output throughout the period."):word('kpi.cfGeneration',"Generation compared with running at full AC output throughout the period."),
+          r.capacityFactor>100?'review':'measured');
+        resultCard(word('kpi.hours','Full-load hours'),fmt(r.fullLoadHours)+' h',word('kpi.hoursNote',"Your energy is equal to this many hours at full output."));
+        resultCard(word('kpi.daily','Average daily energy'),fmt(r.dailyKWh)+' kWh/day',word('kpi.dailyNote',"Your measured energy divided by the number of days."));
+        resultCard(word('kpi.budget','Budget variance'),r.budgetVariance===null?phrase('kpi.budgetNone','No budget'):signed(r.budgetVariance)+' kWh',
+          r.budgetPercent===null?word('kpi.budgetHint',"Add your energy budget to compare."):word('kpi.budgetNote',"{value}% compared with your energy budget.",{value:signed(r.budgetPercent)}),
+          r.budgetVariance===null?'missing':r.budgetVariance<0?'review':'measured');
         if(kind==='solar'){
-          resultCard('Specific yield',r.specificYield===null?'Needs panel capacity':fmt(r.specificYield)+' kWh/kWp',exported?'Exported energy for each kWp of solar panels.':'Generated energy for each kWp of solar panels.',r.specificYield===null?'missing':'measured');
-          resultCard('Performance ratio',r.performanceRatio===null?'Needs solar inputs':fmt(r.performanceRatio)+'%',exported?'Net export compared with the sunlight received by the panels.':'Generated AC energy compared with the sunlight received by the panels.',r.performanceRatio===null?'missing':r.performanceRatio>100?'review':'measured');
-        }else resultCard('Estimated hydro power',r.hydraulicPower===null?'Needs water inputs':fmt(r.hydraulicPower)+' kW','Estimated power at the entered flow, net head and efficiency.',r.hydraulicPower===null?'missing':r.hydraulicPower>r.capacityAC?'review':'measured');
+          resultCard(word('kpi.yield','Specific yield'),r.specificYield===null?phrase('kpi.yieldMissing','Needs panel capacity'):fmt(r.specificYield)+' kWh/kWp',
+            exported?word('kpi.yieldExport',"Exported energy for each kWp of solar panels."):word('kpi.yieldGen',"Generated energy for each kWp of solar panels."),r.specificYield===null?'missing':'measured');
+          resultCard(word('kpi.pr','Performance ratio'),r.performanceRatio===null?phrase('kpi.prMissing','Needs solar inputs'):fmt(r.performanceRatio)+'%',
+            exported?word('kpi.prExport',"Net export compared with the sunlight received by the panels."):word('kpi.prGen',"Generated AC energy compared with the sunlight received by the panels."),r.performanceRatio===null?'missing':r.performanceRatio>100?'review':'measured');
+        }else resultCard(word('kpi.hydro','Estimated hydro power'),r.hydraulicPower===null?phrase('kpi.hydroMissing','Needs water inputs'):fmt(r.hydraulicPower)+' kW',
+          word('kpi.hydroNote',"Estimated power at the entered flow, net head and efficiency."),r.hydraulicPower===null?'missing':r.hydraulicPower>r.capacityAC?'review':'measured');
         const notes=$('kpi-notes');notes.replaceChildren(el('p',start+' to '+end+' · '+days+' '+(days===1?'day':'days')+' inclusive · '+(exported?'revenue meter net export':'total plant AC generation')+'. User-entered measurements; not independently verified.'));
         r.warnings.forEach(text=>notes.append(el('p',text,'desk-warning')));
         notes.append(el('p','Use energy, capacity and resource measurements for the same plant, period and meter boundary. These KPIs do not diagnose equipment faults or establish curtailed energy.'));
-        $('kpi-results').hidden=false;$('kpi-export').disabled=false;$('kpi-status').textContent='Calculated from your entered data. Inputs and results have not been uploaded or saved permanently.';
-      }catch(e){$('kpi-status').textContent='Check inputs: '+e.message}
+        $('kpi-results').hidden=false;$('kpi-export').disabled=false;SLGILanguage.set($('kpi-status'),"plant.done",{},"Calculated from your entered data. Inputs and results have not been uploaded or saved permanently.");
+      }catch(e){SLGILanguage.set($('kpi-status'),"plant.error",{reason:e.message},"Check inputs: {reason}")}
       $('kpi-form').dispatchEvent(new CustomEvent('slgi:kpi-calculated',{detail:{valid:!$('kpi-results').hidden}}));
     });
     $('kpi-export').addEventListener('click',()=>{if(!calculation)return;download([['SLGI user-entered plant KPI worksheet'],['Not independently verified; no curtailment attribution'],['INPUT','VALUE'],...Object.entries(calculationInputs),['RESULT','VALUE'],...Object.entries(calculation).filter(([k,v])=>typeof v==='number'),['Warnings',calculation.warnings.join(' | ')],['Formulae','AC CF = kWh / (kWac × 24 × days); PR = kWh / (kWp × POA kWh/m²) at 1 kW/m² reference; hydro kW = 9.80665 × flow m³/s × net head m × efficiency / 100']],'SLGI-plant-KPIs-'+calculationInputs.start+'.csv')});
