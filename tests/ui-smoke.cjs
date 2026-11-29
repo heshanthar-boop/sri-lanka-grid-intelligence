@@ -61,7 +61,15 @@ async function test() {
   assert.ok(await page.locator('.slgi-tip p').first().isVisible());
   await page.locator('#show-glossary').click();
   await page.locator('#glossary').getByRole('button',{name:'Close'}).click();
-  output('Today 360px and glossary');
+  assert.ok(await page.locator('.slgi-donut-center b').isVisible());
+  const overview=await page.locator('.slgi-kpis').boundingBox();
+  const guide=await page.locator('#quick-start').boundingBox();
+  assert.ok(overview.y+overview.height<=guide.y,'Metrics appear before the guide');
+  for(const tab of await page.locator('#workspace-tabs [role=tab]').all()){
+    const box=await tab.boundingBox();
+    assert.ok(box.width>=44&&box.height>=44,'Mobile navigation has a 44px target');
+  }
+  output('Today 360px, visual hierarchy and glossary');
   await page.locator('#calendar-panel summary').first().click();
   await page.getByRole('button',{name:/2026-11-28.*No saved grid data/}).click();
   assert.ok(await page.locator('#today-empty').isVisible());
@@ -93,12 +101,15 @@ async function test() {
   assert.ok(await page.locator('#analysis-workspace').isVisible());
   await noOverflow(page,'Explore 360');
   output('Explore chips, keyboard, readings table, CSV and period changes');
-  await page.locator('#energy-panel > summary').click();
+  await page.locator('.slgi-section-links a[href="#energy-panel"]').click();
+  await page.locator('#energy-panel[open]').waitFor();
+  assert.equal(await page.locator('.slgi-section-links a[href="#energy-panel"]').getAttribute('aria-current'),'location');
   const energyRows=page.locator('#energy-table tbody tr');
   const solarEnergy=energyRows.filter({has:page.getByRole('rowheader',{name:'Source: Solar',exact:true})});
   const readDay=JSON.parse(await fs.readFile(path.join(project,'data/days/2026-11-25.json'),'utf8'));
   const expected=readDay.groups.Solar.reduce((total,mw)=>total+mw,0)/4;
   await solarEnergy.waitFor();
+  assert.ok(await solarEnergy.locator('.slgi-energy-track').isVisible());
   assert.ok(Math.abs(Number((await solarEnergy.locator('td').first().textContent()).replaceAll(',',''))-expected)<0.01);
   await page.locator('#energy-unit').selectOption('kWh');
   assert.ok(Math.abs(Number((await solarEnergy.locator('td').first().textContent()).replaceAll(',',''))-expected*1000)<0.01);
@@ -117,7 +128,10 @@ async function test() {
   assert.equal(await page.locator('#energy-incomplete').isVisible(),true);
   await noOverflow(page,'Energy 360px');
   output('Energy Day, Week, Month, 6 months, kWh/MWh and missing-data coverage');
-  await page.locator('#energy-panel > summary').click();
+  await page.locator('#energy-panel .slgi-text-action').click();
+  await page.waitForFunction(()=>document.querySelector('.slgi-section-links a[href="#grid-chart"]').hasAttribute('aria-current'));
+  await page.locator('.slgi-section-links a[href="#readings-panel"]').click();
+  await page.locator('#readings-panel[open]').waitFor();
   await nav(page,'My Plant');
   await page.locator('[data-kpi-tech=hydro]').click();
   await page.locator('#kpi-sample').click();

@@ -7,7 +7,10 @@ function renderToday(day, daylightHydro, nightHydro) {
     'solar-peak': solar?.length ? Math.max(...solar) : NaN};
   for (const [id, value] of Object.entries(values)) {
     $(id).classList.remove('skeleton');
-    if(Number.isFinite(value)){SLGILanguage.clear($(id));$(id).textContent=power(value);}
+    if(Number.isFinite(value)){
+      SLGILanguage.clear($(id));
+      $(id).append(fmt(value)+' ',el('span','MW','slgi-kpi-unit'));
+    }
     else SLGILanguage.set($(id),"today.missing",{},"No readings");
   }
   const groups = Object.entries(day.groups);
@@ -53,6 +56,13 @@ function renderToday(day, daylightHydro, nightHydro) {
   }
   $('mix-chart').classList.remove('skeleton');
   $('mix-chart').replaceChildren(gross>0?svg:el('p','No positive source readings'));
+  if(gross>0){
+    const [name,value]=sourceTotals[0];
+    const center=el('div','','slgi-donut-center');
+    center.setAttribute('aria-hidden','true');
+    center.append(el('b',fmt(100*value/gross)+'%'),el('span',name));
+    $('mix-chart').append(center);
+  }
 SLGILanguage.set($('mix-caption'),"today.mixInfo",{},"Ring shows positive reported output. Net shares include charging and other negative readings.");
   $('today-body').hidden=false;
   $('today-body').setAttribute('aria-busy','false');

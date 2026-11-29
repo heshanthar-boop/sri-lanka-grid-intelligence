@@ -157,7 +157,7 @@
   "about.file": "Choose a CSV file",
   "about.imported": "Imported successfully. This data remains in this session.",
   "energy.title": "Energy estimates (kWh / MWh)",
-  "energy.intro": "Compare estimated energy for the selected sources. Change the source filters above to include a different source or plant.",
+  "energy.intro": "Compare energy estimates from 15-minute power readings.",
   "energy.period": "Period",
   "energy.unit": "Unit",
   "energy.window": "Time of day",
@@ -177,5 +177,11 @@
   "energy.incomplete": "Some readings are missing. The estimates cover the available readings only.",
   "energy.signed": "A negative value means net charging or withdrawal over the selected window.",
   "energy.daily": "Daily breakdown",
-  "energy.date": "Date"
+  "energy.date": "Date",
+  "ui.power": "Power",
+  "ui.energy": "Energy",
+  "ui.table": "Table",
+  "ui.insights": "Insights",
+  "ui.changeSources": "Change sources",
+  "ui.moreMethods": "How estimates are calculated"
 }
