@@ -149,7 +149,7 @@
   "glossary.curtailment.definition": "නිපදවිය හැකි Power එක උපදෙස් අනුව අඩු කිරීම. Plant data සහ Operator records බලලා තහවුරු කරන්න.",
   "glossary.head.definition": "ජල මාර්ගයේ පාඩු අඩු කළ පසු Turbine එකට ලැබෙන ප්‍රයෝජනවත් ජල උස.",
   "energy.title": "Energy ඇස්තමේන්තු (kWh / MWh)",
-  "energy.intro": "තෝරාගත් මූලාශ්‍රවල Energy එක සසඳන්න. වෙනත් මූලාශ්‍රයක් හෝ Plant එකක් බලන්න ඉහළින් Source එක තෝරන්න.",
+  "energy.intro": "තෝරාගත් මූලාශ්‍රවල මිනිත්තු 15 Power readings අනුව Energy ඇස්තමේන්තු සසඳන්න.",
   "energy.period": "කාල සීමාව",
   "energy.unit": "ඒකකය",
   "energy.window": "දවසේ වේලාව",
@@ -169,5 +169,11 @@
   "energy.incomplete": "සමහර readings නැහැ. ඇස්තමේන්තුවට ගත්තේ තිබෙන readings පමණයි.",
   "energy.signed": "ඍණ අගයක් කියන්නේ තෝරාගත් වේලාවේ Net Charging හෝ Grid එකෙන් Power ගැනීම.",
   "energy.daily": "දවස අනුව වෙන් කර බලන්න",
-  "energy.date": "දිනය"
+  "energy.date": "දිනය",
+  "ui.power": "Power chart",
+  "ui.energy": "Energy",
+  "ui.table": "දත්ත වගුව",
+  "ui.insights": "විශේෂ වෙනස්වීම්",
+  "ui.changeSources": "මූලාශ්‍ර තෝරන්න",
+  "ui.moreMethods": "ඇස්තමේන්තු ගණනය කරන හැටි"
 }

@@ -9,6 +9,7 @@
     planning: ['about', 'grid-planning'], 'grid-planning': ['about', 'grid-planning'],
     calendar: ['today', 'calendar-panel'], 'calendar-panel': ['today', 'calendar-panel']
   };
+  const sectionLinks = [...document.querySelectorAll('[data-section-link]')];
   let route = {};
 
   function resolve(id) {
@@ -41,8 +42,17 @@
 
   function setContext(context, push = false) {
     route = {...route, ...context};
+    updateSectionLinks();
     const hash = hashFor();
     if (location.hash !== hash) history[push ? 'pushState' : 'replaceState'](null, '', hash);
+  }
+
+  function updateSectionLinks() {
+    const section = route.section === 'source-chips' ? 'grid-chart' : route.section || 'grid-chart';
+    for (const link of sectionLinks) {
+      if (link.dataset.sectionLink === section) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    }
   }
 
   function reveal(id, focus) {
@@ -108,6 +118,7 @@
 
   function restore() {
     route = read();
+    updateSectionLinks();
     const restored = {...route};
     select(route.tab);
     if (route.section) requestAnimationFrame(() => reveal(restored.section, false));

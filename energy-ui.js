@@ -14,11 +14,20 @@
     node.textContent=value;
     return node;
   }
-  function energyCell(result){
+  function energyCell(result,comparison){
     if(result.mwh===null)return SLGILanguage.set(cell(''),'today.missing',{},'No readings');
     const amount=result.mwh*(units.value==='kWh'?1000:1);
     const node=cell(format.format(amount));
     if(amount<0)node.classList.add('slgi-energy-negative');
+    if(comparison?.max>0){
+      const track=document.createElement('span'),bar=document.createElement('span');
+      track.className='slgi-energy-track';
+      track.setAttribute('aria-hidden','true');
+      bar.style.width=(100*Math.abs(result.mwh)/comparison.max)+'%';
+      bar.style.backgroundColor=color(comparison.name);
+      track.append(bar);
+      node.append(track);
+    }
     return node;
   }
   function coverageCell(result){
@@ -32,9 +41,16 @@
     const results=SLGIEnergyAnalysis.report(dates,series,windowSelect.value);
     byId('energy-unit-label').textContent='('+units.value+')';
     byId('energy-daily-unit').textContent='('+units.value+')';
+    const max=Math.max(0,...results.map(({total})=>Math.abs(total.mwh??0)));
     totalsBody.replaceChildren(...results.map(({name,total})=>{
       const row=document.createElement('tr');
-      row.append(cell(name,'th'),energyCell(total),coverageCell(total));
+      const source=cell(name,'th');
+      const dot=document.createElement('span');
+      dot.className='slgi-energy-source';
+      dot.style.backgroundColor=color(name);
+      dot.setAttribute('aria-hidden','true');
+      source.prepend(dot);
+      row.append(source,energyCell(total,{name,max}),coverageCell(total));
       return row;
     }));
     byId('energy-results').hidden=false;

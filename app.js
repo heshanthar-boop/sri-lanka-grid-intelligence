@@ -138,7 +138,7 @@ function lineChart(series,labels,heading,description){
   const band=add('rect',{x:L,y:T,width:0,height:H-T-B,fill:'#2a8e6c','fill-opacity':'0.15',stroke:'#2a8e6c','stroke-width':1,opacity:0});
   const guide=add('line',{x1:L,y1:T,x2:L,y2:H-B,stroke:'#173f38','stroke-width':1,'stroke-dasharray':'4 4',opacity:0});
   const dots=names.map(name=>add('circle',{cx:0,cy:0,r:4.5,fill:color(name),stroke:'white','stroke-width':2,opacity:0}));
-  node.appendChild(svg);$('download-csv').disabled=false;$('export-chart').disabled=false;$('legend').replaceChildren(...names.map(name=>{let item=el('span',name);let dot=legendSwatch(name,names.indexOf(name));item.prepend(dot);return item}));
+  node.appendChild(svg);$('download-csv').disabled=false;$('export-chart').disabled=false;$('legend').replaceChildren(...names.map(name=>{let item=el('span',name.replace(/^Source: /,''));let dot=legendSwatch(name,names.indexOf(name));item.prepend(dot);return item}));
   $('zoom-label').textContent=zoom.length===count?'Full view':`${labelFor(first)} – ${labelFor(last)} · ${n} points`;
   node.dataset.viewStart=first;node.dataset.viewLength=n;
   $('zoom-in').disabled=n<=Math.min(4,count);$('zoom-out').disabled=n===count;$('zoom-reset').disabled=n===count;$('pan-left').disabled=first===0;$('pan-right').disabled=last===count-1;
@@ -443,4 +443,4 @@ function displayIndex(dates,cached=false){
     else $('workspace-check').textContent='Using your saved archive index';
   }
 })();
-if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js?v=18').catch(()=>{});
+if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js?v=19').catch(()=>{});
