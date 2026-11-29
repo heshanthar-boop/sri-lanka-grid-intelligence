@@ -1,0 +1,157 @@
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const project = path.resolve(__dirname,'..');
+const types = {'.html':'text/html','.css':'text/css','.js':'text/javascript','.json':'application/json','.svg':'image/svg+xml','.csv':'text/csv','.webmanifest':'application/manifest+json'};
+const server = http.createServer(async (req,res) => {
+  const relative = decodeURIComponent(new URL(req.url,'http://localhost').pathname).slice(1) || 'index.html';
+  const file = path.join(project,relative);
+  try {
+    const data = await fs.readFile(file);
+    res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'});
+    res.end(data);
+  } catch (_) { res.writeHead(404).end(); }
+});
+function output(title, result){console.log(title, result??'OK')}
+async function noOverflow(page,label){
+  const view = await page.evaluate(()=>{
+    const width=document.documentElement.clientWidth;
+    const overflow=[...document.querySelectorAll('main *')].filter(element=>{
+      const rect=element.getBoundingClientRect();
+      return rect.width&&rect.right>width+1&&!element.closest('.table-scroll,.slgi-readings-scroll');
+    }).slice(0,8).map(element=>({id:element.id,tag:element.tagName,classes:String(element.className)}));
+    return {viewport:width,document:document.documentElement.scrollWidth,overflow};
+  });
+  assert.ok(view.document<=view.viewport+1,label+': '+JSON.stringify(view));
+}
+async function nav(page,name) {
+  const tab=page.locator('#workspace-tabs').getByRole('tab',{name,exact:true});
+  await tab.click().catch(async error=>{
+    const detail=await tab.evaluate(el=>{
+      const box=el.getBoundingClientRect();
+      const target=document.elementFromPoint(box.x+box.width/2,box.y+box.height/2);
+      const nav=el.closest('nav'),view=window.visualViewport;
+      return {box:box.toJSON(),hit:target?.outerHTML.slice(0,160),navPosition:getComputedStyle(nav).position,
+        navigationLayer:getComputedStyle(nav).zIndex, viewport:[innerWidth,innerHeight],visual:[view.width,view.height,view.offsetTop,view.scale],scrollY};
+    }).catch(()=>null);
+    throw new Error('Tab '+name+' could not be selected. '+JSON.stringify(detail),{cause:error});
+  });
+}
+async function test() {
+  await new Promise((resolve,reject)=>server.listen(0,'127.0.0.1',resolve).on('error',reject));
+  const base='http://127.0.0.1:'+server.address().port+'/';
+  const browser=await chromium.launch({headless:true});
+  const ctx=await browser.newContext({viewport:{width:360,height:800},deviceScaleFactor:1,isMobile:true,hasTouch:true,acceptDownloads:true,serviceWorkers:'block'});
+  const page=await ctx.newPage();
+  const errors=[];
+  page.setDefaultTimeout(10000);
+  page.on('pageerror',error=>errors.push(String(error)));
+  await page.goto(base+'#view-today?date=2026-11-25');
+  await page.waitForFunction(()=>document.querySelector('#peak').textContent.endsWith('MW'),{},{timeout:12000});
+  output('Latest headline',await page.locator('#today-headline').textContent());
+  assert.equal(await page.locator('#workspace-tabs [role=tab]').count(),4);
+  assert.match(await page.locator('#today-headline').textContent(),/25 Nov 2026/);
+  assert.equal(await page.locator('#mix-chart svg circle').count(),8);
+  await noOverflow(page,'Today 360');
+  assert.equal(await page.locator('.workspace-nav').evaluate(el=>getComputedStyle(el).position),'fixed');
+  assert.ok(await page.locator('#latest-day').evaluate(el=>el.offsetHeight)>=44);
+  await page.locator('.slgi-tip summary').first().click();
+  assert.ok(await page.locator('.slgi-tip p').first().isVisible());
+  await page.locator('#show-glossary').click();
+  await page.locator('#glossary').getByRole('button',{name:'Close'}).click();
+  output('Today 360px and glossary');
+  await page.locator('#calendar-panel summary').first().click();
+  await page.getByRole('button',{name:/2026-11-28.*No saved grid data/}).click();
+  assert.ok(await page.locator('#today-empty').isVisible());
+  assert.match(page.url(),/date=2026-11-28/);
+  await page.locator('#prev-day').click();
+  await page.waitForFunction(()=>document.querySelector('#peak').textContent.endsWith('MW'));
+  output('Calendar and no-data recovery');
+  await nav(page,'Explore');
+  await page.locator('#chart svg').waitFor();
+  await page.locator('[data-source-chip=solar]').click();
+  assert.equal(await page.locator('[data-source-chip=solar]').getAttribute('aria-pressed'),'false');
+  assert.ok(!new URL(page.url()).hash.includes('g%3ASolar'));
+  await page.locator('[data-source-chip=solar]').click();
+  assert.ok(new URL(page.url()).hash.includes('g%3ASolar'));
+  await page.locator('#chart').focus();
+  await page.keyboard.press('ArrowRight');
+  await page.locator('#readings-panel summary').click();
+  await page.waitForFunction(()=>document.querySelectorAll('#readings-table tbody tr').length===96);
+  const [csv] = await Promise.all([page.waitForEvent('download'),page.locator('#export-readings').click()]);
+  assert.match(csv.suggestedFilename(),/SLGI-readings-day-2026-11-25.csv/);
+  await page.locator('[data-period=week]').click();
+  await page.locator('#chart svg').waitFor();
+  assert.match(page.url(),/period=week/);
+  await page.locator('[data-period=month]').click();
+  await page.locator('#chart svg').waitFor();
+  assert.match(page.url(),/period=month/);
+  await page.locator('[data-period=day]').click();
+  await page.locator('#explore-insights summary').first().click();
+  assert.ok(await page.locator('#analysis-workspace').isVisible());
+  await noOverflow(page,'Explore 360');
+  output('Explore chips, keyboard, readings table, CSV and period changes');
+  await nav(page,'My Plant');
+  await page.locator('[data-kpi-tech=hydro]').click();
+  await page.locator('#kpi-sample').click();
+  await page.getByRole('button',{name:'Show results'}).click();
+  await page.locator('#kpi-results').waitFor().catch(async error=>{
+    throw new Error('Worksheet did not show the result. Status: '+await page.locator('#kpi-status').textContent(),{cause:error});
+  });
+  assert.match(await page.locator('#kpi-metrics').textContent(),/50%/);
+  assert.match(await page.locator('#kpi-metrics').textContent(),/1,043\.43 kW/);
+  await page.getByRole('button',{name:'Edit readings'}).click();
+  await page.locator('[data-kpi-go="1"]').click();
+  await page.locator('[data-kpi-tech=solar]').click();
+  await page.locator('#kpi-sample').click();
+  await page.getByRole('button',{name:'Show results'}).click();
+  assert.match(await page.locator('#kpi-metrics').textContent(),/74\.24%/);
+  await page.locator('#renewable-screening summary').first().click();
+  assert.ok(await page.locator('#renewable-watch').isVisible());
+  await noOverflow(page,'My Plant 360');
+  output('My Plant hydro and solar samples, optional results and screening drawer');
+  await nav(page,'About the data');
+  await page.locator('#grid-planning summary').first().click();
+  await page.locator('#view-planning').waitFor();
+  await page.locator('#plan-results').waitFor({timeout:25000});
+  await page.locator('[data-plan-tab=bess]').click();
+  assert.match(page.url(),/section=plan-bess/);
+  await noOverflow(page,'About 360');
+  await page.goto(base+'#plan-rooftop');
+  await page.waitForFunction(()=>document.querySelector('#plan-tab-rooftop').getAttribute('aria-selected')==='true');
+  assert.ok(await page.locator('#grid-planning').evaluate(el=>el.open));
+  await page.goto(base+'#view-compare');
+  await page.waitForFunction(()=>document.querySelector('#explore-insights').open);
+  await page.goto(base+'#calendar');
+  await page.waitForFunction(()=>document.querySelector('#calendar-panel').open);
+  output('Planning roles and legacy links');
+  await nav(page,'About the data');
+  const lines=['timestamp,source,category,mw'];
+  const ms=Date.parse('2026-11-27T00:00:00Z');
+  for(let i=1;i<=96;i++)lines.push(new Date(ms+i*900000).toISOString().slice(0,16)+'+05:30,Test hydro,Major hydro,25');
+  await page.locator('#csv').setInputFiles({name:'valid.csv',mimeType:'text/csv',buffer:Buffer.from(lines.join('\n'))});
+  await page.waitForFunction(()=>document.querySelector('#import-status').textContent.includes('successfully'));
+  await noOverflow(page,'About after CSV import');
+  await nav(page,'Today');
+  assert.equal(await page.locator('#peak').textContent(),'25 MW');
+  assert.equal(await page.locator('#solar-peak').textContent(),'No readings');
+  await page.locator('#language-select').selectOption('ta');
+  await page.waitForFunction(()=>document.querySelector('#tab-today').textContent.includes('இன்று'));
+  await page.locator('#language-select').selectOption('en');
+  await page.waitForFunction(()=>document.querySelector('#tab-today').textContent.includes('Today'));
+  assert.deepEqual(errors,[]);
+  output('CSV import and language fallback');
+  const desktop=await browser.newPage({viewport:{width:1440,height:1000},colorScheme:'dark',serviceWorkers:'block'});
+  desktop.on('pageerror',err=>errors.push(String(err)));
+  await desktop.goto(base+'#view-explore?date=2026-11-25&source=g%3ASolar');
+  await desktop.locator('#chart svg').waitFor();
+  await noOverflow(desktop,'Desktop dark 1440');
+  assert.equal(await desktop.locator('[data-source-chip=solar]').getAttribute('aria-pressed'),'true');
+  assert.equal(await desktop.locator('[data-source-chip=wind]').getAttribute('aria-pressed'),'false');
+  assert.deepEqual(errors,[]);
+  output('Desktop dark mode and shareable URL');
+  await browser.close();
+}
+test().then(()=>server.close(),error=>{console.error(error);server.close();process.exit(1)});
