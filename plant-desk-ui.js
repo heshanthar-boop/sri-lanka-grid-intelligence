@@ -12,7 +12,7 @@
   function attach(adapter){
     let report=null,ticket=0,calculation=null,calculationInputs=null;
     const status=$('desk-status'),result=$('desk-results');
-    const visible=()=>$('view-plant').hidden===false;
+    const visible=()=>!$('view-plant').hidden&&$('sector-context').open;
     function context(){
       ticket++;report=null;result.hidden=true;$('desk-export').disabled=true;
       const current=adapter.current();$('desk-date').textContent=current?.date||'Choose an archived date';
@@ -78,8 +78,9 @@
       ['SLGI national sector context; reported MW, not measured plant production'],['Source',r.label],['Selected date',r.anchor],['Publisher source',r.sourceUrl],['Selected source SHA-256',r.sha256],['Missing data is not zero. No confirmed curtailment or lost energy is inferred.'],
       ['Date','24h mean MW','09-16 mean MW','Peak MW','Largest 09-16 step down MW','Status','Source URL','SHA-256'],...r.rows.map(row=>[row.date,row.stats?.average,row.stats?.windowMean,row.stats?.peak,row.stats?.largestDrop?.mw,row.stats?'96 complete readings':row.reason,row.sourceUrl,row.sha256])
     ],'SLGI-sector-'+r.kind+'-'+r.anchor+'.csv')});
-    document.addEventListener('slgi:tabchange',event=>{if(event.detail.name==='plant'&&!report&&adapter.current())analyze()});
-    function resetCalculation(){calculation=null;calculationInputs=null;$('kpi-results').hidden=true;$('kpi-export').disabled=true;$('kpi-status').textContent='Enter measured plant data. Results stay in this browser session.'}
+    document.addEventListener('slgi:tabchange',event=>{if(event.detail.name==='my-plant'&&visible()&&!report&&adapter.current())analyze()});
+    $('sector-context').addEventListener('toggle',()=>{if(visible()&&!report&&adapter.current())analyze()});
+    function resetCalculation(){calculation=null;calculationInputs=null;$('kpi-results').hidden=true;$('kpi-export').disabled=true;$('kpi-status').textContent=''}
     function typeChanged(){const solar=$('kpi-kind').value==='solar';$('solar-inputs').hidden=!solar;$('hydro-inputs').hidden=solar;resetCalculation()}
     $('kpi-kind').addEventListener('change',typeChanged);
     $('kpi-form').addEventListener('input',resetCalculation);
@@ -93,14 +94,20 @@
         const input={kind,days,energy:value('kpi-energy'),capacityAC:value('kpi-ac'),budget:value('kpi-budget'),capacityDC:kind==='solar'?value('kpi-dc'):null,irradiation:kind==='solar'?value('kpi-poa'):null,flow:kind==='hydro'?value('kpi-flow'):null,head:kind==='hydro'?value('kpi-head'):null,efficiency:kind==='hydro'?value('kpi-efficiency'):null};
         const r=P.measuredKPIs(input),exported=$('kpi-boundary').value==='export';calculation=r;calculationInputs={...input,start,end,boundary:$('kpi-boundary').value};
         const metrics=$('kpi-metrics');metrics.replaceChildren();
-        card(metrics,exported?'Export capacity factor · AC':'Generation capacity factor · AC',fmt(r.capacityFactor)+'%',days+' full calendar '+(days===1?'day':'days')+' · installed AC nameplate basis');
-        card(metrics,'Equivalent full-load hours',fmt(r.fullLoadHours)+' h','Measured energy ÷ installed AC capacity');
-        card(metrics,'Daily measured energy',fmt(r.dailyKWh)+' kWh/day','Average over the entered period');
-        card(metrics,'Budget variance',r.budgetVariance===null?'No budget entered':signed(r.budgetVariance)+' kWh',r.budgetPercent===null?'Optional; no expected energy is assumed':signed(r.budgetPercent)+'% · not attributed to curtailment');
+        function resultCard(title,value,note,status='measured'){
+          card(metrics,title,value,note);
+          const result=metrics.lastElementChild;
+          result.dataset.status=status;
+          result.append(el('span',{measured:'Calculated',review:'Check result',missing:'Optional input missing'}[status],'slgi-result-badge'));
+        }
+        resultCard('Capacity factor',fmt(r.capacityFactor)+'%',exported?'Net export compared with running at full AC output throughout the period.':'Generation compared with running at full AC output throughout the period.',r.capacityFactor>100?'review':'measured');
+        resultCard('Full-load hours',fmt(r.fullLoadHours)+' h','Your energy is equal to this many hours at full output.');
+        resultCard('Average daily energy',fmt(r.dailyKWh)+' kWh/day','Your measured energy divided by the number of days.');
+        resultCard('Budget variance',r.budgetVariance===null?'No budget':signed(r.budgetVariance)+' kWh',r.budgetPercent===null?'Add your energy budget to compare.':signed(r.budgetPercent)+'% compared with your energy budget.',r.budgetVariance===null?'missing':r.budgetVariance<0?'review':'measured');
         if(kind==='solar'){
-          card(metrics,exported?'Export yield · DC basis':'Specific yield · DC basis',r.specificYield===null?'Needs DC capacity':fmt(r.specificYield)+' kWh/kWp','Period energy ÷ STC module capacity');
-          card(metrics,exported?'Export-based PR':'Basic performance ratio',r.performanceRatio===null?'Needs DC + irradiation':fmt(r.performanceRatio)+'%','Uncorrected; no temperature or bifacial adjustment');
-        }else card(metrics,'Entered hydraulic conditions',r.hydraulicPower===null?'Needs flow, head & efficiency':fmt(r.hydraulicPower)+' kW','Instantaneous calculation; not verified available or curtailed power');
+          resultCard('Specific yield',r.specificYield===null?'Needs panel capacity':fmt(r.specificYield)+' kWh/kWp',exported?'Exported energy for each kWp of solar panels.':'Generated energy for each kWp of solar panels.',r.specificYield===null?'missing':'measured');
+          resultCard('Performance ratio',r.performanceRatio===null?'Needs solar inputs':fmt(r.performanceRatio)+'%',exported?'Net export compared with the sunlight received by the panels.':'Generated AC energy compared with the sunlight received by the panels.',r.performanceRatio===null?'missing':r.performanceRatio>100?'review':'measured');
+        }else resultCard('Estimated hydro power',r.hydraulicPower===null?'Needs water inputs':fmt(r.hydraulicPower)+' kW','Estimated power at the entered flow, net head and efficiency.',r.hydraulicPower===null?'missing':r.hydraulicPower>r.capacityAC?'review':'measured');
         const notes=$('kpi-notes');notes.replaceChildren(el('p',start+' to '+end+' · '+days+' '+(days===1?'day':'days')+' inclusive · '+(exported?'revenue meter net export':'total plant AC generation')+'. User-entered measurements; not independently verified.'));
         r.warnings.forEach(text=>notes.append(el('p',text,'desk-warning')));
         notes.append(el('p','Use energy, capacity and resource measurements for the same plant, period and meter boundary. These KPIs do not diagnose equipment faults or establish curtailed energy.'));

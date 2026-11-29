@@ -56,16 +56,15 @@
       if(!['grid','bess','rooftop','ground'].includes(name))return;role=name;
       document.querySelectorAll('[data-plan-panel]').forEach(p=>p.hidden=p.dataset.planPanel!==name);
       document.querySelectorAll('[data-plan-tab]').forEach(b=>{const active=b.dataset.planTab===name;b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1;if(active&&focus)b.focus()});
-      if(navigate)history.pushState(null,'','#plan-'+name);if(report)renderComments();
+      if(navigate)SLGITabs.setContext({section:'plan-'+name},true);if(report)renderComments();
     }
-    function restoreRole(){const id=location.hash.slice(1);if(/^plan-(grid|bess|rooftop|ground)$/.test(id))selectRole(id.slice(5))}
     function invalidate(message='Assumptions changed. Run the scenario to update all charts and results.'){
       ticket++;report=null;$('plan-results').hidden=true;$('plan-export').disabled=true;$('plan-csv').disabled=true;$('plan-run').disabled=!adapter.current()||!!adapter.current()?.imported;$('plan-run').textContent='Run conditional scenario';$('plan-status').textContent=message;
     }
     function context(){
       activeDate=adapter.current()?.date||null;$('plan-date').textContent=activeDate?'Archived reference shape: '+activeDate+' · not live':'Select an archived reference date.';
       invalidate(adapter.current()?.imported?'Select an archived publisher date for national planning. The plant worksheet remains separate.':'Choose a strategy section, edit the illustrative assumptions and run the conditional scenario.');
-      if(!$('view-planning').hidden&&adapter.current()&&!adapter.current().imported)run();
+      if(!$('view-data').hidden&&!$('view-planning').hidden&&adapter.current()&&!adapter.current().imported)run();
     }
     function renderComments(){
       if(!report)return;const r=report.comparison,m=r.with.metrics,b=r.without.metrics,o=r.with.options,node=$('plan-comments');node.replaceChildren();
@@ -132,18 +131,17 @@
         $('connection-results').hidden=false;$('connection-status').textContent='Envelope arithmetic completed. Inputs are user-entered, unverified and remain in this session.';
       }catch(e){$('connection-status').textContent='Check the envelope inputs: '+e.message}
     }
-    buildContent();restoreRole();
+    buildContent();
     document.querySelectorAll('[data-plan-scroll]').forEach(button=>button.addEventListener('click',()=>{const target=$(button.dataset.planScroll);target?.scrollIntoView({behavior:'smooth',block:'start'})}));
     const tabs=[...document.querySelectorAll('[data-plan-tab]')];tabs.forEach((button,i)=>{button.addEventListener('click',()=>selectRole(button.dataset.planTab,{navigate:true}));button.addEventListener('keydown',event=>{const next=event.key==='ArrowRight'?(i+1)%tabs.length:event.key==='ArrowLeft'?(i+tabs.length-1)%tabs.length:event.key==='Home'?0:event.key==='End'?tabs.length-1:null;if(next!==null){event.preventDefault();selectRole(tabs[next].dataset.planTab,{navigate:true,focus:true})}})});
-    addEventListener('hashchange',restoreRole);addEventListener('popstate',restoreRole);
+    document.addEventListener('slgi:planrole',event=>selectRole(event.detail));
     $('plan-form').addEventListener('submit',event=>{event.preventDefault();run()});$('plan-form').addEventListener('input',()=>invalidate());$('plan-history').addEventListener('change',()=>invalidate());
     document.querySelectorAll('[data-plan-preset]').forEach(button=>button.addEventListener('click',()=>{const key=button.dataset.planPreset,values=key==='demand'?{additionalRooftopMW:0,additionalGroundMW:0,bessMW:0,bessMWh:0,flexibleMW:0}:key==='solar'?{additionalRooftopMW:1000,additionalGroundMW:1000,bessMW:0,bessMWh:0,flexibleMW:0}:{additionalRooftopMW:1000,additionalGroundMW:1000,bessMW:250,bessMWh:1000,flexibleMW:100};for(const [name,value] of Object.entries(values))$(fields[name]).value=value;invalidate('Illustrative preset applied. Other displayed assumptions are retained. Run to update.');$('plan-preset-note').textContent='Illustrative preset: '+button.textContent+'. All other displayed assumptions are retained; this is not an approved Sri Lankan build schedule.';run()}));
     $('plan-chart-mode').addEventListener('change',renderCharts);$('plan-projection-metric').addEventListener('change',renderCharts);
     $('plan-export').addEventListener('click',()=>{if(!report)return;save(JSON.stringify({title:'SLGI conditional energy-only planning replay',limitations:'Synthetic scenario, not an operator forecast, safe capacity, actual curtailment, actual outage energy or investment advice.',report,sources:C.sources},null,2),'SLGI-planning-'+report.day.date+'.json','application/json')});
     $('plan-csv').addEventListener('click',()=>{if(!report)return;const r=report.comparison,keys=['gross','solar','wind','addedSolar','residualBefore','residualAfter','firm','spill','ceilingGap','charge','discharge','socPercent'],cell=v=>'"'+String(v).replace(/"/g,'""')+'"';const rows=[['SLGI synthetic planning intervals; MW except end-of-label SOC percent'],['Reference date',report.day.date],['Assumptions JSON',JSON.stringify(r.with.options)],['Source',report.day.source_url||''],['SHA-256',report.day.sha256||''],['Not actual curtailment, measured energy, unserved energy or a safe connection allowance.'],['Sri Lanka label',...keys],...Array.from({length:96},(_,i)=>[clock(i),...keys.map(key=>r.with.arrays[key][i])])];save('\ufeff'+rows.map(row=>row.map(cell).join(',')).join('\r\n'),'SLGI-planning-intervals-'+report.day.date+'.csv','text/csv;charset=utf-8')});
     $('connection-form').addEventListener('submit',connectionCheck);$('connection-form').addEventListener('input',()=>{$('connection-results').hidden=true;$('connection-status').textContent='Inputs changed. Check the agreed envelope again.'});
-    document.addEventListener('slgi:tabchange',event=>{if(event.detail.name==='planning'){restoreRole();if(report)renderCharts();else if(adapter.current()&&!adapter.current().imported)run()}});
-    return {context,refresh:()=>{if(report)renderCharts()}};
+    return {context,refresh:()=>{if(report)renderCharts();else if(!$('plan-run').disabled&&adapter.current()&&!adapter.current().imported)run()}};
   }
   root.SLGIPlanningUI={attach};
 })(window);

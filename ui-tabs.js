@@ -1,35 +1,122 @@
-(function(root){
+(function () {
   'use strict';
-  const buttons=[...document.querySelectorAll('[data-tab]')],panels=[...document.querySelectorAll('[data-panel]')];
-  function hashId(){try{return decodeURIComponent(location.hash.slice(1))}catch(_){return ''}}
-  function nameForHash(){
-    const id=hashId();
-    if(/^plan-(grid|bess|rooftop|ground)$/.test(id))return 'planning';
-    if(id.startsWith('view-')&&panels.some(p=>p.dataset.panel===id.slice(5)))return id.slice(5);
-    return document.getElementById(id)?.closest('[data-panel]')?.dataset.panel||'overview';
+  const buttons = [...document.querySelectorAll('[data-tab]')];
+  const panels = [...document.querySelectorAll('[data-panel]')];
+  const aliases = {
+    overview: ['today'], dispatch: ['explore'], compare: ['explore', 'explore-insights'],
+    comparisons: ['explore', 'explore-insights'], renewables: ['my-plant', 'renewable-screening'],
+    plant: ['my-plant'], 'plant-desk': ['my-plant'], data: ['about', 'method'],
+    planning: ['about', 'grid-planning'], 'grid-planning': ['about', 'grid-planning'],
+    calendar: ['today', 'calendar-panel'], 'calendar-panel': ['today', 'calendar-panel']
+  };
+  let route = {};
+
+  function resolve(id) {
+    const key = id.replace(/^view-/, '');
+    if (aliases[key]) return aliases[key];
+    if (buttons.some(button => button.dataset.tab === key)) return [key];
+    if (/^plan-(grid|bess|rooftop|ground)$/.test(id)) return ['about', id];
+    const target = document.getElementById(id);
+    const panel = target?.closest('[data-panel]');
+    return panel ? [panel.dataset.panel, id] : ['today'];
   }
-  function select(name,{navigate=false,focus=false}={}){
-    if(!panels.some(p=>p.dataset.panel===name))return;
-    for(const panel of panels)panel.hidden=panel.dataset.panel!==name;
-    for(const button of buttons){const active=button.dataset.tab===name;button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;if(active&&focus)button.focus()}
-    document.body.dataset.activeTab=name;
-    if(navigate&&location.hash!=='#view-'+name)history.pushState(null,'','#view-'+name);
-    requestAnimationFrame(()=>document.dispatchEvent(new CustomEvent('slgi:tabchange',{detail:{name}})));
+
+  function read() {
+    const [id, query] = location.hash.slice(1).split('?');
+    const [tab, section] = resolve(id);
+    const params = new URLSearchParams(query);
+    return {tab, section: params.get('section') || section, date: params.get('date'),
+      period: params.get('period'), sources: params.has('source') ? params.getAll('source').filter(Boolean) : null};
   }
-  buttons.forEach((button,index)=>{
-    button.addEventListener('click',()=>select(button.dataset.tab,{navigate:true}));
-    button.addEventListener('keydown',event=>{
-      const next=event.key==='ArrowRight'?(index+1)%buttons.length:event.key==='ArrowLeft'?(index+buttons.length-1)%buttons.length:event.key==='Home'?0:event.key==='End'?buttons.length-1:null;
-      if(next!==null){event.preventDefault();select(buttons[next].dataset.tab,{navigate:true,focus:true})}
+
+  function hashFor(next = route) {
+    const params = new URLSearchParams();
+    if (next.date) params.set('date', next.date);
+    if (next.period && next.period !== 'day') params.set('period', next.period);
+    if (next.sources) (next.sources.length ? next.sources : ['']).forEach(key => params.append('source', key));
+    if (next.section) params.set('section', next.section);
+    const query = params.toString();
+    return '#view-' + next.tab + (query ? '?' + query : '');
+  }
+
+  function setContext(context, push = false) {
+    route = {...route, ...context};
+    const hash = hashFor();
+    if (location.hash !== hash) history[push ? 'pushState' : 'replaceState'](null, '', hash);
+  }
+
+  function reveal(id, focus) {
+    const planningRole = /^plan-(grid|bess|rooftop|ground)$/.test(id || '');
+    const target = document.getElementById(planningRole ? 'grid-planning' : id);
+    if (!target) return;
+    if (planningRole) document.dispatchEvent(new CustomEvent('slgi:planrole', {detail: id.slice(5)}));
+    let parent = target;
+    while (parent) {
+      if (parent.tagName === 'DETAILS') parent.open = true;
+      parent = parent.parentElement;
+    }
+    if (id !== 'calendar-panel') target.scrollIntoView({block: 'start'});
+    if (focus) (target.querySelector(':scope > summary') || target).focus({preventScroll: true});
+  }
+
+  function select(name, {navigate = false, focus = false, scroll = false} = {}) {
+    const [tab, section] = resolve(name);
+    for (const panel of panels) panel.hidden = panel.dataset.panel !== tab;
+    for (const button of buttons) {
+      const active = button.dataset.tab === tab;
+      button.setAttribute('aria-selected', String(active));
+      button.tabIndex = active ? 0 : -1;
+      if (active && focus) button.focus({preventScroll: true});
+    }
+    document.body.dataset.activeTab = tab;
+    if (navigate) setContext({tab, section}, true);
+    if (scroll && !section) window.scrollTo(0, 0);
+    if (section) requestAnimationFrame(() => reveal(section, focus));
+    requestAnimationFrame(() => document.dispatchEvent(new CustomEvent('slgi:tabchange', {detail: {name: tab}})));
+  }
+
+  buttons.forEach((button, index) => {
+    button.addEventListener('click', () => select(button.dataset.tab, {navigate: true, scroll: true}));
+    button.addEventListener('keydown', event => {
+      const next = {ArrowRight: (index + 1) % buttons.length, ArrowLeft: (index + buttons.length - 1) % buttons.length,
+        Home: 0, End: buttons.length - 1}[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      select(buttons[next].dataset.tab, {navigate: true, focus: true, scroll: true});
     });
   });
-  document.addEventListener('click',event=>{
-    const control=event.target.closest('[data-open-tab]');if(control){select(control.dataset.openTab,{navigate:true});document.getElementById('workspace-tabs').scrollIntoView({behavior:'smooth',block:'start'});return}
-    const link=event.target.closest('a[href^="#"]');if(!link)return;
-    const id=link.getAttribute('href').slice(1),target=document.getElementById(id),panel=target?.closest('[data-panel]');
-    if(panel){event.preventDefault();select(panel.dataset.panel);history.pushState(null,'','#'+id);requestAnimationFrame(()=>target.scrollIntoView({behavior:'smooth',block:'start'}))}
+
+  document.addEventListener('click', event => {
+    const control = event.target.closest('[data-open-tab]');
+    const link = event.target.closest('a[href^="#"]');
+    if (!control && !link) return;
+    const id = control ? control.dataset.openTab : link.getAttribute('href').slice(1);
+    if (!control && !id.startsWith('view-') && !document.getElementById(id)?.closest('[data-panel]')) return;
+    event.preventDefault();
+    if (id === 'calendar') {
+      document.getElementById('calendar-panel').open = true;
+      document.querySelector('#calendar-panel > summary').focus();
+      return;
+    }
+    select(id, {navigate: true, focus: true, scroll: true});
   });
-  function restore(){select(nameForHash());const target=document.getElementById(hashId());if(target)requestAnimationFrame(()=>target.scrollIntoView({block:'start'}))}
-  addEventListener('hashchange',restore);addEventListener('popstate',restore);
-  root.SLGITabs={select};restore();
-})(window);
+
+  function restore() {
+    route = read();
+    const restored = {...route};
+    select(route.tab);
+    if (route.section) requestAnimationFrame(() => reveal(restored.section, false));
+    if (location.hash) setContext({});
+    document.dispatchEvent(new CustomEvent('slgi:route', {detail: restored}));
+  }
+
+  let previousHash = location.hash;
+  for (const type of ['hashchange', 'popstate']) addEventListener(type, () => {
+    if (previousHash === location.hash && hashFor() === location.hash) return;
+    restore();
+    previousHash = location.hash;
+  });
+
+  window.SLGITabs = {select, setContext, getContext: () => ({...route})};
+  restore();
+})();

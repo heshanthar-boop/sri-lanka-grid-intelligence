@@ -5,13 +5,35 @@ function el(tag,text,cls){const n=document.createElement(tag);n.textContent=text
 function avg(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:NaN}
 function timestamp(i){let m=(i+1)*15;return `${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`}
 let period='day',archiveDates=[],drawVersion=0;
+const dateText=new Intl.DateTimeFormat('en-LK',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Colombo'});
+function prettyDate(iso){
+  const parts=dateText.formatToParts(new Date(iso+'T00:00:00+05:30'));
+  return ['day','month','year'].map(type=>parts.find(part=>part.type===type).value).join(' ');
+}
+let selectedDate=null,archiveReady=false;
+const explicitInitialDate=new URLSearchParams(location.hash.split('?')[1]).has('date');
+let userPickedDate=false;
+const indexKey='slgi:archive-dates:v1';
+function slgiDate(value){try{return !!value&&SLGIAnalysis.periodDates(value,'day')[0]===value}catch(_){return false}}
+function localDay(now=new Date()){
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Colombo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+  const part=type=>parts.find(item=>item.type===type).value;
+  return part('year')+'-'+part('month')+'-'+part('day');
+}
+function dateOption(date){
+  if(![...$('date').options].some(x=>x.value===date))$('date').add(new Option(date,date));
+  $('date').value=date;
+}
+function syncRoute(push=false){
+  SLGITabs.setContext({date:current?.imported?null:selectedDate,period,sources:customInitialized?[...customSelection]:null},push);
+}
 async function loadCollectionStatus(){
   let status=null;
   try{const response=await fetch('data/collection-status.json',{cache:'no-store'});if(response.ok)status=await response.json()}catch(_){}
   const message=SLGIFreshness.describe(status,archiveDates);
   $('collection-heading').textContent=message.heading;$('collection-detail').textContent=message.detail;$('collection-checked').textContent=message.checked;
   $('collection-status').classList.toggle('stale',message.stale);
-  $('workspace-freshness').textContent=archiveDates.length?'Latest usable day: '+archiveDates.at(-1):'No usable dates saved';
+  $('workspace-freshness').textContent=archiveDates.length?'Latest data: '+prettyDate(archiveDates.at(-1)):'No usable dates saved';
   $('workspace-check').textContent=message.heading==='Waiting for source data'?'Newer readings unavailable at last check.':message.heading;
 }
 $('refresh-archive').addEventListener('click',()=>location.reload());
@@ -41,8 +63,7 @@ const touchChart=SLGIGestures.attach($('chart'),{
   change:(range,fraction)=>{if(!chartModel||!zoom)return;zoom={...range,total:zoom.total};activePoint=zoom.start+Math.round(fraction*(zoom.length-1));if(!touchFrame)touchFrame=requestAnimationFrame(()=>{touchFrame=0;if(chartModel)lineChart(chartModel.series,chartModel.labels,chartModel.heading,chartModel.description)})}
 });
 function cancelTouch(){touchChart.cancel();if(touchFrame)cancelAnimationFrame(touchFrame);touchFrame=0;chartInspect=null;chartPreview=null}
-const compactPhone=window.matchMedia('(max-width: 750px)').matches;
-if(compactPhone){$('calendar-panel').open=false;$('custom-panel').open=false}
+$('custom-panel').open=false;
 const analyst=SLGIAnalyst.attach({
   current:()=>current,dates:()=>archiveDates,load:fetchDay,
   inspect:index=>{SLGITabs.select('dispatch',{navigate:true});if(period!=='day')document.querySelector('[data-period=day]').click();else draw();activePoint=index;if(chartModel)lineChart(chartModel.series,chartModel.labels,chartModel.heading,chartModel.description);$('grid-chart').scrollIntoView({behavior:'smooth',block:'start'})},
@@ -72,26 +93,31 @@ const plantDesk=SLGIPlantDesk.attach({
 });
 const gridPlanning=SLGIPlanningUI.attach({current:()=>current,dates:()=>archiveDates,load:fetchDay});
 document.addEventListener('slgi:tabchange',event=>{
-  if(event.detail.name==='dispatch')draw();
+  if(event.detail.name==='explore'){if(!chartModel)draw();if($('explore-insights').open){analyst.refresh();if(current)renderInsights()}}
   else{drawVersion++;cancelTouch()}
-  if(event.detail.name==='compare')analyst.refresh();
-  if(event.detail.name==='renewables')renewableWatch.refresh();
-  if(event.detail.name==='planning')gridPlanning.refresh();
+  if(event.detail.name==='my-plant'&&$('renewable-screening').open)renewableWatch.refresh();
+  if(event.detail.name==='about'&&$('grid-planning').open)gridPlanning.refresh();
+});
+$('explore-insights').addEventListener('toggle',()=>{if($('explore-insights').open){analyst.refresh();if(current)renderInsights()}});
+$('renewable-screening').addEventListener('toggle',()=>{if($('renewable-screening').open)renewableWatch.refresh()});
+$('grid-planning').addEventListener('toggle',()=>{
+  $('view-planning').hidden=!$('grid-planning').open;
+  if($('grid-planning').open)gridPlanning.refresh();
 });
 let customSelection=new Set(),customInitialized=false;
-function renderChecklist(){if(!current)return;let node=$('series-checklist');node.replaceChildren();
+function renderChecklist(){syncChips();if(!current)return;let node=$('series-checklist');node.replaceChildren();
   let selectedGroups=[...customSelection].filter(k=>k.startsWith('g:')).map(k=>k.slice(2)),selectedPlants=[...customSelection].filter(k=>k.startsWith('p:')).map(k=>k.slice(2));
   let groups=[...new Set([...Object.keys(current.groups),...selectedGroups])].sort(),plants=[...new Set([...Object.keys(current.plants),...selectedPlants])].sort();
-  function populate(target,names,prefix,available){let grid=el('div','','check-grid');names.forEach(name=>{let key=prefix+name,label=el('label','','check-item'),input=document.createElement('input');input.type='checkbox';input.value=key;input.checked=customSelection.has(key);input.addEventListener('change',()=>{if(input.checked)customSelection.add(key);else customSelection.delete(key);$('series').value='custom';draw()});let dot=el('i','');dot.className='check-dot';dot.style.background=color(prefix==='p:'?'Plant: '+name:name);label.append(input,dot,el('span',name+(available[name]?'':' · not in selected day')));grid.append(label)});target.append(grid)}
+  function populate(target,names,prefix,available){let grid=el('div','','check-grid');names.forEach(name=>{let key=prefix+name,label=el('label','','check-item'),input=document.createElement('input');input.type='checkbox';input.value=key;input.checked=customSelection.has(key);input.addEventListener('change',()=>{if(input.checked)customSelection.add(key);else customSelection.delete(key);$('series').value='custom';syncChips();syncRoute(true);draw()});let dot=el('i','');dot.className='check-dot';dot.style.background=color(prefix==='p:'?'Plant: '+name:name);label.append(input,dot,el('span',name+(available[name]?'':' · not in selected day')));grid.append(label)});target.append(grid)}
   let groupField=document.createElement('fieldset');groupField.className='check-group';groupField.append(el('legend','SOURCES AND TOTAL'));populate(groupField,['Reported net total'],'t:',{'Reported net total':true});populate(groupField,groups,'g:',current.groups);node.append(groupField);
   let plantsBlock=document.createElement('details');plantsBlock.className='plant-list';plantsBlock.append(el('summary','Choose individual plants and reported aggregates'));populate(plantsBlock,plants,'p:',current.plants);node.append(plantsBlock);
   $('selection-count').textContent=customSelection.size+' selected';
 }
-$('all-sources').addEventListener('click',()=>{if(!current)return;Object.keys(current.groups).forEach(k=>customSelection.add('g:'+k));$('series').value='custom';renderChecklist();draw()});
-$('clear-series').addEventListener('click',()=>{customSelection.clear();renderChecklist();draw()});
+$('all-sources').addEventListener('click',()=>{if(!current)return;Object.keys(current.groups).forEach(k=>customSelection.add('g:'+k));$('series').value='custom';renderChecklist();syncRoute(true);draw()});
+$('clear-series').addEventListener('click',()=>{customSelection.clear();renderChecklist();syncRoute(true);draw()});
 
 function lineChart(series,labels,heading,description){
-  chartModel={series,labels,heading,description};const node=$('chart');node.replaceChildren();
+  chartModel={series,labels,heading,description};setReadings(chartModel);const node=$('chart');node.replaceChildren();
   const names=Object.keys(series),count=labels.length;
   if(!zoom||zoom.total!==count){zoom={start:0,length:count,total:count};activePoint=period==='day'?47:Math.max(0,labels.findIndex(label=>label===current.date+' 12:00'))}
   const first=zoom.start,last=first+zoom.length-1,n=zoom.length;
@@ -108,11 +134,11 @@ function lineChart(series,labels,heading,description){
   const labelFor=i=>period==='day'?(i===95?'24:00':timestamp(i)):(n>96?labels[i].slice(5,10):labels[i].slice(5,16));
   if(W<400)ticks=period!=='day'&&n<=96?[first,last]:[...new Set([first,first+Math.floor((n-1)/2),last])];
   ticks.forEach(i=>add('text',{x:x(i),y:H-11,'text-anchor':i===first?'start':i===last?'end':'middle',fill:'#6a8276','font-size':12},labelFor(i)));
-  names.forEach(name=>{let segment=[];const flush=()=>{if(segment.length>1)add('polyline',{points:segment.join(' '),fill:'none',stroke:color(name),'stroke-width':2.6,'stroke-linecap':'round','stroke-linejoin':'round'});segment=[]};for(let i=first;i<=last;i++){let v=series[name][i];if(!Number.isFinite(v)){flush();continue}segment.push(`${x(i)},${y(v)}`);if(n<=96)add('circle',{cx:x(i),cy:y(v),r:3,fill:color(name)})}flush()});
+  names.forEach((name,index)=>{let segment=[];const flush=()=>{if(segment.length>1)add('polyline',{points:segment.join(' '),fill:'none',stroke:color(name),'stroke-width':2.6,'stroke-linecap':'round','stroke-linejoin':'round','stroke-dasharray':seriesDash(name,index)});segment=[]};for(let i=first;i<=last;i++){let v=series[name][i];if(!Number.isFinite(v)){flush();continue}segment.push(`${x(i)},${y(v)}`);if(n<=96)add('circle',{cx:x(i),cy:y(v),r:3,fill:color(name)})}flush()});
   const band=add('rect',{x:L,y:T,width:0,height:H-T-B,fill:'#2a8e6c','fill-opacity':'0.15',stroke:'#2a8e6c','stroke-width':1,opacity:0});
   const guide=add('line',{x1:L,y1:T,x2:L,y2:H-B,stroke:'#173f38','stroke-width':1,'stroke-dasharray':'4 4',opacity:0});
   const dots=names.map(name=>add('circle',{cx:0,cy:0,r:4.5,fill:color(name),stroke:'white','stroke-width':2,opacity:0}));
-  node.appendChild(svg);$('download-csv').disabled=false;$('export-chart').disabled=false;$('legend').replaceChildren(...names.map(name=>{let item=el('span',name);let dot=document.createElement('i');dot.style.background=color(name);item.prepend(dot);return item}));
+  node.appendChild(svg);$('download-csv').disabled=false;$('export-chart').disabled=false;$('legend').replaceChildren(...names.map(name=>{let item=el('span',name);let dot=legendSwatch(name,names.indexOf(name));item.prepend(dot);return item}));
   $('zoom-label').textContent=zoom.length===count?'Full view':`${labelFor(first)} – ${labelFor(last)} · ${n} points`;
   node.dataset.viewStart=first;node.dataset.viewLength=n;
   $('zoom-in').disabled=n<=Math.min(4,count);$('zoom-out').disabled=n===count;$('zoom-reset').disabled=n===count;$('pan-left').disabled=first===0;$('pan-right').disabled=last===count-1;
@@ -195,12 +221,12 @@ $('chart').addEventListener('wheel',event=>{
 async function fetchDay(date){if(dayCache.has(date))return dayCache.get(date);if(dayRequests.has(date))return dayRequests.get(date);let request=(async()=>{let r=await fetch(`data/days/${encodeURIComponent(date)}.json`);if(!r.ok)throw Error(`Could not load ${date}`);let result=await r.json();dayCache.set(date,result);return result})();dayRequests.set(date,request);try{return await request}finally{dayRequests.delete(date)}}
 async function draw(){
   if($('view-dispatch').hidden){drawVersion++;cancelTouch();chartModel=null;return}
-  if(!current)return;cancelTouch();chartModel=null;$('download-csv').disabled=true;$('export-chart').disabled=true;const request=++drawVersion,sel=$('series').value,kind=sel==='groups'?'groups':sel==='total'?'total':sel==='custom'?'custom':sel.startsWith('group:')?'group':'plant';
+  if(!current)return;cancelTouch();chartModel=null;setReadings(null);$('chart').replaceChildren(el('p','Drawing the chart…','chart-empty'));$('legend').replaceChildren();$('chart-detail').replaceChildren();$('download-csv').disabled=true;$('export-chart').disabled=true;const request=++drawVersion,sel=$('series').value,kind=sel==='groups'?'groups':sel==='total'?'total':sel==='custom'?'custom':sel.startsWith('group:')?'group':'plant';
   $('custom-panel').hidden=false;$('selection-count').textContent=customSelection.size+' selected';
   if(kind==='custom'&&!customInitialized){customSelection=new Set(Object.keys(current.groups).map(k=>'g:'+k));customInitialized=true;renderChecklist()}
   const selected=kind==='custom'?[...customSelection].map(key=>({kind:key.startsWith('g:')?'group':key.startsWith('t:')?'total':'plant',name:key.slice(2),label:key.startsWith('t:')?'Reported net total':(key.startsWith('g:')?'Source: ':'Plant: ')+key.slice(2)})):[];
   let names=kind==='groups'?Object.keys(current.groups):kind==='total'?['Reported net total']:kind==='custom'?selected.map(x=>x.label):[sel.slice(6)];
-  if(kind==='custom'&&!names.length){$('chart').replaceChildren(el('p','Choose at least one source or plant above.','chart-empty'));$('chart-detail').replaceChildren();$('legend').replaceChildren();$('period-status').textContent='No series selected';['zoom-in','zoom-out','zoom-reset','pan-left','pan-right'].forEach(id=>$(id).disabled=true);return;}
+  if(kind==='custom'&&!names.length){setReadings(null);$('chart').replaceChildren(el('p','Choose at least one source or plant above.','chart-empty'));$('chart-detail').replaceChildren();$('legend').replaceChildren();$('period-status').textContent='No series selected';['zoom-in','zoom-out','zoom-reset','pan-left','pan-right'].forEach(id=>$(id).disabled=true);return;}
   if(period==='day'){
     $('chart-title').textContent='Generation through the day';$('chart-subtitle').textContent='15-minute reported readings for the selected date.';
     $('period-status').textContent=current.date+' · Day view · 96 observations per reported series';$('chart-note').textContent='MW measures power. These are reported readings, not confirmed interval averages. The last point is midnight at the end of the selected day.';
@@ -222,11 +248,28 @@ async function draw(){
   lineChart(series,labels,period==='week'?'Weekly dispatch chart':'Monthly dispatch chart',`${count} of ${dates.length} days available. 15-minute reported power in MW.`);
 }
 
+
 let calendarMonth=null,navVersion=0,pendingCalendarMessage='';
-function updateDayNav(){let index=archiveDates.indexOf(current?.date),local=current?.imported;$('prev-day').disabled=!!local||index<=0;$('next-day').disabled=!!local||index<0||index>=archiveDates.length-1}
-function moveDay(step){let i=archiveDates.indexOf(current?.date),next=archiveDates[i+step];if(!next)return;$('date').value=next;$('date').dispatchEvent(new Event('change'))}
-$('prev-day').addEventListener('click',()=>moveDay(-1));$('next-day').addEventListener('click',()=>moveDay(1));
-$('archive-month').addEventListener('change',e=>{let month=e.target.value,days=archiveDates.filter(d=>d.startsWith(month+'-')),sameDay=month+'-'+(current?.date.slice(8,10)||'');if(!days.length)return;let chosen=days.includes(sameDay)?sameDay:days[days.length-1];$('date').value=chosen;$('date').dispatchEvent(new Event('change'))});
+function updateDayNav(){
+  $('prev-day').disabled=!!current?.imported||!archiveDates.some(date=>date<selectedDate);
+  $('next-day').disabled=!!current?.imported||!archiveDates.some(date=>date>selectedDate);
+}
+function moveDay(step){
+  const next=step<0?archiveDates.findLast(date=>date<selectedDate):archiveDates.find(date=>date>selectedDate);
+  if(next)loadSelected(next,true);
+}
+$('prev-day').addEventListener('click',()=>moveDay(-1));
+$('next-day').addEventListener('click',()=>moveDay(1));
+$('latest-day').addEventListener('click',()=>loadSelected(archiveDates.at(-1),true));
+$('yesterday-day').addEventListener('click',()=>loadSelected(SLGIAnalytics.shiftDate(localDay(),-1),true));
+$('calendar-panel').addEventListener('keydown',event=>{
+  if(event.key!=='Escape')return;
+  $('calendar-panel').open=false;
+  $('calendar-panel').querySelector('summary').focus();
+});
+document.addEventListener('pointerdown',event=>{
+  if(!$('calendar-panel').contains(event.target))$('calendar-panel').open=false;
+});
 let insightsVersion=0;
 async function renderInsights(){
   const ticket=++insightsVersion,selected=current,mode=period,dates=SLGIAnalysis.periodDates(selected.date,mode),days={};
@@ -244,7 +287,7 @@ async function renderInsights(){
 function renderCalendar(){if(calendarMonth===null)return;let d=new Date(calendarMonth),year=d.getUTCFullYear(),month=d.getUTCMonth(),first=Date.UTC(year,month,1),last=new Date(Date.UTC(year,month+1,0)).getUTCDate();
   $('calendar-heading').textContent=new Intl.DateTimeFormat('en-LK',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(first));$('calendar-jump').value=String(year).padStart(4,'0')+'-'+String(month+1).padStart(2,'0');
   const grid=$('calendar-grid');grid.replaceChildren();for(let i=0;i<(new Date(first).getUTCDay()+6)%7;i++)grid.append(el('span','','calendar-blank'));
-  for(let day=1;day<=last;day++){let dateValue=new Date(Date.UTC(year,month,day)),iso=dateValue.toISOString().slice(0,10),holiday=SLGIHolidays.data[iso],weekend=!!SLGIHolidays.sources[String(year)]&&[0,6].includes(dateValue.getUTCDay()),has=archiveDates.includes(iso),button=el('button',String(day));button.type='button';if(has)button.classList.add('has-data');if(weekend&&!holiday)button.classList.add('bank-weekend');if(holiday)button.classList.add('holiday');if(current?.date===iso)button.classList.add('selected');button.setAttribute('aria-label',`${iso}. ${holiday||(weekend?'Weekend (bank holiday)':SLGIHolidays.sources[String(year)]?'No named holiday listed':'Holiday schedule not loaded')}. ${has?'Grid data available':'No saved grid data'}`);button.title=[iso,holiday||(weekend?'Weekend (bank holiday)':''),has?'Grid data available':'No saved grid data'].filter(Boolean).join(' · ');button.addEventListener('click',()=>chooseCalendarDay(iso));grid.append(button)}
+  for(let day=1;day<=last;day++){let dateValue=new Date(Date.UTC(year,month,day)),iso=dateValue.toISOString().slice(0,10),holiday=SLGIHolidays.data[iso],weekend=!!SLGIHolidays.sources[String(year)]&&[0,6].includes(dateValue.getUTCDay()),has=archiveDates.includes(iso),button=el('button',String(day));button.type='button';if(has)button.classList.add('has-data');if(weekend&&!holiday)button.classList.add('bank-weekend');if(holiday)button.classList.add('holiday');if(selectedDate===iso)button.classList.add('selected');button.setAttribute('aria-label',`${iso}. ${holiday||(weekend?'Weekend (bank holiday)':SLGIHolidays.sources[String(year)]?'No named holiday listed':'Holiday schedule not loaded')}. ${has?'Grid data available':'No saved grid data'}`);button.title=[iso,holiday||(weekend?'Weekend (bank holiday)':''),has?'Grid data available':'No saved grid data'].filter(Boolean).join(' · ');button.addEventListener('click',()=>chooseCalendarDay(iso));grid.append(button)}
   const list=$('holiday-list');list.replaceChildren();const yearKey=String(year),source=SLGIHolidays.sources[yearKey],link=$('holiday-source');link.hidden=!source;if(source)link.href=source;
   if(!source){list.append(el('div',`Holiday schedule for ${year} is not loaded.`));return}
   const prefix=yearKey+'-'+String(month+1).padStart(2,'0')+'-';let items=Object.entries(SLGIHolidays.data).filter(([date])=>date.startsWith(prefix));if(!items.length){list.append(el('div','No holidays listed in the loaded annual schedule for this month.'));return}
@@ -252,28 +295,151 @@ function renderCalendar(){if(calendarMonth===null)return;let d=new Date(calendar
 }
 function changeCalendarMonth(delta){let d=new Date(calendarMonth);calendarMonth=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+delta,1);renderCalendar()}
 $('cal-prev').addEventListener('click',()=>changeCalendarMonth(-1));$('cal-next').addEventListener('click',()=>changeCalendarMonth(1));$('calendar-jump').addEventListener('change',e=>{if(!/^\d{4}-\d{2}$/.test(e.target.value))return;let [year,month]=e.target.value.split('-').map(Number);if(month<1||month>12)return;calendarMonth=Date.UTC(year,month-1,1);renderCalendar()});
-function chooseCalendarDay(date){let mode=$('calendar-mode').value,holiday=SLGIHolidays.data[date],candidates=SLGIAnalysis.periodDates(date,mode).filter(d=>archiveDates.includes(d));
-  if(!candidates.length){$('calendar-message').textContent=`${date}${holiday?' · '+holiday:''}: no saved grid data for this ${mode}.`;return}
-  let chosen=archiveDates.includes(date)?date:candidates.reduce((a,b)=>Math.abs(Date.parse(b)-Date.parse(date))<Math.abs(Date.parse(a)-Date.parse(date))?b:a);
-  SLGITabs.select('dispatch',{navigate:true});
-  pendingCalendarMessage=`${date}${holiday?' · '+holiday:''}${chosen!==date?' · Showing the '+mode+' using available date '+chosen:''}.`; $('calendar-message').textContent=pendingCalendarMessage;
-  const button=document.querySelector(`[data-period="${mode}"]`);if(period!==mode)button.click();$('date').value=chosen;$('date').dispatchEvent(new Event('change'));document.getElementById('grid-chart').scrollIntoView({behavior:'smooth',block:'start'});
+
+function chooseCalendarDay(date){
+  const mode=$('calendar-mode').value,holiday=SLGIHolidays.data[date];
+  const available=SLGIAnalysis.periodDates(date,mode).filter(day=>archiveDates.includes(day));
+  const chosen=available.length&&!archiveDates.includes(date)?
+    available.reduce((a,b)=>Math.abs(Date.parse(b)-Date.parse(date))<Math.abs(Date.parse(a)-Date.parse(date))?b:a):date;
+  pendingCalendarMessage=date+(holiday?' · '+holiday:'')+(chosen!==date?' · Showing '+mode+' with '+chosen:'');
+  $('calendar-panel').open=false;
+  $('calendar-panel').querySelector('summary').focus();
+  loadSelected(chosen,true);
 }
 $('download-csv').addEventListener('click',()=>{if(!chartModel||!current)return;let labels=chartModel.labels;if(period==='day'){let start=Date.parse(current.date+'T00:00:00Z');labels=labels.map((_,i)=>new Date(start+(i+1)*900000).toISOString().slice(0,16)+'+05:30')}
   let model={series:chartModel.series,labels},info={date:current.date,period,description:chartModel.description,source:current.imported?'Local user-supplied CSV':`PUCSL public dispatch; selected date source: ${current.source_url}. Other days may have different source coverage.`};let bytes=SLGIExports.workbook(model,info),url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),a=document.createElement('a');a.href=url;a.download=`SLGI-${period}-${current.date}.xlsx`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
 });
 $('export-chart').addEventListener('click',()=>{if(!chartModel||!current||!zoom)return;let names=Object.keys(chartModel.series),info={date:current.date,period,title:$('chart-title').textContent,colors:names.map(color),source:current.imported?'User-imported CSV (not independently verified)':'PUCSL public dispatch records; source coverage can vary by date'};let bytes=SLGIExports.chartPdf(chartModel,info,zoom),url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'})),a=document.createElement('a');a.href=url;a.download=`SLGI-chart-${period}-${current.date}.pdf`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
 
-function show(d){zoom=null;activePoint=null;dragState=null;current=d;analyst.context();renewableWatch.context();plantDesk.context();gridPlanning.context();$('quality-summary').textContent=d.date+' · '+Object.keys(d.plants).length+' reported series · '+Object.keys(d.groups).length+' source groups · 96 quarter-hour labels per accepted series. '+(d.imported?'User-imported and unverified.':'Archived publisher data; not live.');if(!d.imported)$('archive-month').value=d.date.slice(0,7);$('calendar-message').textContent=pendingCalendarMessage||('Selected '+d.date+(SLGIHolidays.data[d.date]?' · '+SLGIHolidays.data[d.date]:''));pendingCalendarMessage='';calendarMonth=Date.UTC(Number(d.date.slice(0,4)),Number(d.date.slice(5,7))-1,1);renderCalendar();updateDayNav();renderInsights();$('state').textContent=d.imported?'Local CSV · session only':'Archived PUCSL records';$('status-detail').textContent=`${d.date} · ${d.imported?'user supplied':d.sheet} · not live`;const total=d.total;let hydro=d.groups['Major hydro'];let day=[],night=[];if(hydro)hydro.forEach((v,i)=>{let end=(i+1)*15;((end>360&&end<=1080)?day:night).push(v)});let avd=avg(day),avn=avg(night);$('peak').textContent=fmt(Math.max(...total))+' MW';$('dayhydro').textContent=hydro?fmt(avd)+' MW':'—';$('nighthydro').textContent=hydro?fmt(avn)+' MW':'—';$('day2').textContent=hydro?fmt(avd)+' MW':'Not available';$('night2').textContent=hydro?fmt(avn)+' MW':'Not available';let hmax=Math.max(avd||0,avn||0,1);$('daybar').style.width=(hydro?Math.max(0,avd/hmax*100):0)+'%';$('nightbar').style.width=(hydro?Math.max(0,avn/hmax*100):0)+'%';$('coverage').textContent='96 / 96';
-let select=$('series');select.value='custom';if(!customInitialized){customSelection=new Set(Object.keys(d.groups).map(k=>'g:'+k));customInitialized=true}renderChecklist();draw();let sum=total.reduce((a,b)=>a+b,0);$('mix').replaceChildren();Object.entries(d.groups).sort((a,b)=>b[1].reduce((x,y)=>x+y,0)-a[1].reduce((x,y)=>x+y,0)).forEach(([name,arr],i)=>{let s=arr.reduce((a,b)=>a+b,0);let pct=sum?100*s/sum:NaN;let row=el('div','','mix-row');row.append(el('span',name),el('b',Number.isFinite(pct)?fmt(pct)+'%':'—'));let bar=el('div','','track'),fill=el('i','');fill.style.width=Math.max(0,Math.min(100,pct||0))+'%';fill.style.background=color(name);bar.append(fill);row.append(bar);$('mix').append(row)});
-let solar=d.groups.Solar;if(solar){let mid=solar.slice(39,64);let peak=Math.max(...mid),low=Math.min(...mid);$('solar').textContent=`Between 10:00 and 16:00, reported solar ranged from ${fmt(low)} to ${fmt(peak)} MW. This is a dispatch observation, not a curtailment estimate.`}else $('solar').textContent='Solar observations are not available in this dataset.';
-let events=[];Object.entries(d.plants).forEach(([name,arr])=>{for(let i=1;i<arr.length;i++){let drop=arr[i-1]-arr[i];if(drop>=100&&arr[i-1]>0&&drop/arr[i-1]>=.3)events.push({name,time:timestamp(i),drop})}});events.sort((a,b)=>b.drop-a.drop);$('events').replaceChildren();if(!events.length)$('events').append(el('p','No changes met this screening rule. This does not establish that no events occurred.','fine'));else events.slice(0,5).forEach(e=>{let row=el('div','','event');row.append(el('b',e.name),el('span',`${e.time} · −${fmt(e.drop)} MW`));$('events').append(row)});if(events.length>5)$('events').append(el('p',`${events.length} flags in total; largest five shown.`,'fine'));
+
+function show(d){
+  zoom=null;activePoint=null;dragState=null;current=d;selectedDate=d.date;
+  $('selected-date-label').textContent=prettyDate(d.date);
+  analyst.context();renewableWatch.context();plantDesk.context();gridPlanning.context();
+  $('quality-summary').textContent=d.date+' · '+Object.keys(d.plants).length+' reported series · '+Object.keys(d.groups).length+' source groups · 96 readings at 15-minute steps per accepted series. '+(d.imported?'User-imported and unverified.':'Archived publisher data.');
+  $('calendar-message').textContent=pendingCalendarMessage||('Selected '+d.date+(SLGIHolidays.data[d.date]?' · '+SLGIHolidays.data[d.date]:''));
+  pendingCalendarMessage='';
+  calendarMonth=Date.UTC(Number(d.date.slice(0,4)),Number(d.date.slice(5,7))-1,1);
+  renderCalendar();updateDayNav();
+  if(!$('view-dispatch').hidden&&$('explore-insights').open)renderInsights();
+  $('state').textContent=d.imported?'Local CSV · session only':'Archived PUCSL records';
+  $('status-detail').textContent=d.date+' · '+(d.imported?'user supplied':d.sheet)+' · archived';
+  let hydro=d.groups['Major hydro'];let day=[],night=[];
+  if(hydro)hydro.forEach((v,i)=>{let end=(i+1)*15;((end>360&&end<=1080)?day:night).push(v)});
+  let avd=avg(day),avn=avg(night);
+  $('series').value='custom';
+  if(!customInitialized){customSelection=new Set(Object.keys(d.groups).map(k=>'g:'+k));customInitialized=true}
+  syncRoute();renderChecklist();draw();renderToday(d,avd,avn);
+let solar=d.groups.Solar;if(solar){let mid=solar.slice(39,64);let peak=Math.max(...mid),low=Math.min(...mid);$('solar').textContent=`Between 10:00 and 16:00, reported solar ranged from ${fmt(low)} to ${fmt(peak)} MW. This shows reported output only.`}else $('solar').textContent='Solar observations are not available in this dataset.';
+let events=[];Object.entries(d.plants).forEach(([name,arr])=>{for(let i=1;i<arr.length;i++){let drop=arr[i-1]-arr[i];if(drop>=100&&arr[i-1]>0&&drop/arr[i-1]>=.3)events.push({name,time:timestamp(i),drop})}});events.sort((a,b)=>b.drop-a.drop);$('events').replaceChildren();if(!events.length)$('events').append(emptyFlagIcon(),el('p','No sudden drops met this check. Smaller changes may still have occurred.','fine'));else events.slice(0,5).forEach(e=>{let row=el('div','','event');row.append(el('b',e.name),el('span',`${e.time} · −${fmt(e.drop)} MW`));$('events').append(row)});if(events.length>5)$('events').append(el('p',`${events.length} flags in total; largest five shown.`,'fine'));
 $('provenance').replaceChildren();$('provenance').append(document.createTextNode(d.imported?'Local CSV supplied by you. No source independently verified.':`PUCSL · ${d.sheet} · SHA-256 ${d.sha256.slice(0,12)}… `));if(!d.imported){let a=el('a','View source ↗');a.href=d.source_url;a.target='_blank';a.rel='noopener';$('provenance').append(a)} }
-document.querySelectorAll('[data-period]').forEach(button=>button.addEventListener('click',()=>{period=button.dataset.period;$('calendar-mode').value=period;zoom=null;activePoint=null;dragState=null;document.querySelectorAll('[data-period]').forEach(b=>{let active=b===button;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});if(current)renderInsights();draw()}));
+document.querySelectorAll('[data-period]').forEach(button=>button.addEventListener('click',()=>{period=button.dataset.period;$('calendar-mode').value=period;zoom=null;activePoint=null;dragState=null;document.querySelectorAll('[data-period]').forEach(b=>{let active=b===button;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});if(current&&$('explore-insights').open)renderInsights();syncRoute(true);draw()}));
 let resizeTimer,lastChartWidth=$('chart').clientWidth;window.addEventListener('resize',()=>{const width=$('chart').clientWidth;if(width===lastChartWidth)return;lastChartWidth=width;clearTimeout(resizeTimer);resizeTimer=setTimeout(draw,150)});
-$('series').addEventListener('change',draw);$('date').addEventListener('change',async e=>{let ticket=++navVersion;if(e.target.value==='local'){show(imported);return}try{let day=await fetchDay(e.target.value);if(ticket===navVersion)show(day)}catch(err){if(ticket===navVersion){$('state').textContent='Could not load date';$('status-detail').textContent=err.message}}});
+
+$('series').addEventListener('change',draw);
+$('date').addEventListener('change',event=>loadSelected(event.target.value,true));
+
+function clearSelected(){
+  current=null;chartModel=null;zoom=null;setReadings(null);syncChips();++drawVersion;++insightsVersion;cancelTouch();
+  for(const id of ['legend','chart-detail','events','insights','series-checklist'])$(id).replaceChildren();
+  for(const id of ['export-chart','download-csv','zoom-in','zoom-out','zoom-reset','pan-left','pan-right'])$(id).disabled=true;
+  $('period-status').textContent='';$('chart-note').textContent='';
+  $('solar').textContent='No readings for the selected date.';
+  $('insights-caption').textContent='No readings for the selected date.';
+  $('quality-summary').textContent='No readings loaded for this date.';
+  $('provenance').textContent='No source file for this selection.';
+  analyst.context();plantDesk.context();gridPlanning.context();
+}
+async function loadSelected(date,push=false){
+  if(date==='local'&&imported){++navVersion;show(imported);return}
+  if(!slgiDate(date))return;
+  if(push)userPickedDate=true;
+  const ticket=++navVersion;
+  selectedDate=date;dateOption(date);
+  clearSelected();updateDayNav();syncRoute(push);
+  $('selected-date-label').textContent=prettyDate(date);
+  $('today-headline').textContent='Loading readings for '+prettyDate(date)+'…';
+  $('state').textContent='Loading saved readings';$('status-detail').textContent='';
+  $('chart').replaceChildren(el('p','Loading saved readings…','chart-empty'));
+  $('today-empty').hidden=true;
+  $('today-body').hidden=false;$('today-body').setAttribute('aria-busy','true');
+  for(const id of ['peak','dayhydro','nighthydro','solar-peak','mix-chart']){
+    $(id).replaceChildren();
+    if(id==='mix-chart'){
+      const icon=el('span','','loading-art');icon.dataset.icon='grid';icon.setAttribute('aria-hidden','true');$(id).append(icon);
+    }
+    $(id).classList.add('skeleton');
+  }
+  $('mix').replaceChildren();
+  const [year,month]=date.split('-').map(Number);
+  calendarMonth=Date.UTC(year,month-1,1);renderCalendar();
+  if(!archiveDates.includes(date)){showNoDate(date);return}
+  try{const day=await fetchDay(date);if(ticket===navVersion)show(day)}
+  catch(error){if(ticket===navVersion){console.error(error);showNoDate(date,true)}}
+}
+function showNoDate(date,failed=false){
+  const label=date?prettyDate(date):'';
+  const title=failed?'The archive could not be loaded':'No saved readings'+(label?' for '+label:'');
+  $('today-headline').textContent=title+'.';
+  $('state').textContent=failed?'Archive unavailable':'No saved data';
+  $('today-body').hidden=true;$('today-body').setAttribute('aria-busy','false');
+  $('today-empty').hidden=false;$('empty-title').textContent=title;
+  $('empty-detail').textContent=failed?'Try again when you are online, or import a local CSV.':'Pick a date marked with a dot or use Latest.';
+  $('chart').replaceChildren(el('p',title,'chart-empty'));
+  $('calendar-message').textContent=title;
+}
+function applyRoute(route){
+  const mode=['day','week','month'].includes(route.period)?route.period:'day';
+  const keys=route.sources?.filter(key=>/^(g|p|t):.+/.test(key));
+  period=mode;$('calendar-mode').value=mode;zoom=null;activePoint=null;
+  for(const button of document.querySelectorAll('[data-period]')){
+    const active=button.dataset.period===mode;
+    button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
+  }
+  customInitialized=!!keys;customSelection=new Set(keys||[]);
+  const date=slgiDate(route.date)?route.date:archiveDates.at(-1);
+  if(date!==selectedDate||!current){if(date)loadSelected(date);return}
+  if(!customInitialized){customSelection=new Set(Object.keys(current.groups).map(name=>'g:'+name));customInitialized=true}
+  renderChecklist();draw();if(!$('view-dispatch').hidden&&$('explore-insights').open)renderInsights();syncRoute();
+}
+document.addEventListener('slgi:route',event=>{if(archiveReady)applyRoute(event.detail)});
 function csvRows(text){let rows=[],row=[],s='',q=false;for(let i=0;i<text.length;i++){let c=text[i];if(q){if(c==='"'&&text[i+1]==='"'){s+='"';i++}else if(c==='"')q=false;else s+=c}else if(c==='"'){if(s)throw Error('Invalid quote');q=true}else if(c===','){row.push(s);s=''}else if(c==='\n'){row.push(s.replace(/\r$/,''));rows.push(row);row=[];s=''}else s+=c}if(q)throw Error('Unclosed quote');if(s||row.length){row.push(s.replace(/\r$/,''));rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()))}
 function importCSV(text){let rows=csvRows(text.replace(/^\uFEFF/,''));let header=rows.shift().map(x=>x.trim().toLowerCase());let ix=['timestamp','source','category','mw'].map(k=>header.indexOf(k));if(ix.some(i=>i<0))throw Error('CSV must contain timestamp, source, category, mw headers.');let plants={},category={},allDates=[];for(let r of rows){let [t,name,g,v]=ix.map(i=>(r[i]??'').trim());if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::00)?(?:\+05:30)?$/.test(t)||!name||!g||v===''||!Number.isFinite(Number(v)))throw Error('Invalid row: use a local ISO timestamp, source, category and numeric MW.');let clean=t.replace(/\+05:30$/,'');let ms=Date.parse(clean+'Z');if(!Number.isFinite(ms)||new Date(ms).toISOString().slice(0,16)!==clean.slice(0,16)||ms%900000!==0)throw Error('Invalid quarter-hour timestamp.');if(category[name]&&category[name]!==g)throw Error('A source has more than one category.');category[name]=g;plants[name]??={};if(ms in plants[name])throw Error('Duplicate source and timestamp.');plants[name][ms]=Number(v);allDates.push(ms)}if(!allDates.length)throw Error('No observations.');let first=Math.min(...allDates),base=first-900000;if(new Date(base).toISOString().slice(11,16)!=='00:00')throw Error('First label must be 00:15 on the selected day.');let expected=Array.from({length:96},(_,i)=>base+(i+1)*900000),groups={};Object.keys(plants).forEach(name=>{if(Object.keys(plants[name]).length!==96||expected.some(t=>!(t in plants[name])))throw Error(`Source ${name} must have exactly 96 aligned observations.`);plants[name]=expected.map(t=>plants[name][t]);let g=category[name];groups[g]??=Array(96).fill(0);groups[g]=groups[g].map((v,i)=>v+plants[name][i])});return {date:new Date(base).toISOString().slice(0,10),sheet:'Local CSV',imported:true,groups,plants,plant_categories:category,total:Array.from({length:96},(_,i)=>Object.values(groups).reduce((s,a)=>s+a[i],0))}}
-$('csv').addEventListener('change',async e=>{try{let f=e.target.files[0];if(!f)return;if(f.size>10_000_000)throw Error('CSV exceeds 10 MB.');imported=importCSV(await f.text());let option=$('date').querySelector('option[value="local"]');if(!option){option=new Option('Imported CSV','local');$('date').append(option)}option.textContent=imported.date+' · local CSV';$('date').value='local';show(imported);$('import-status').textContent='Imported successfully. This data remains in this session.'}catch(err){$('import-status').textContent='Import failed: '+err.message}finally{e.target.value=''}});
-(async()=>{try{let r=await fetch('data/index.json',{cache:'no-store'});if(!r.ok)throw Error('Archive index unavailable');let data=await r.json();if(!data.dates.length)throw Error('No validated dates in archive');archiveDates=[...new Set(data.dates)].sort();loadCollectionStatus();[...new Set(archiveDates.map(d=>d.slice(0,7)))].reverse().forEach(m=>{let label=new Intl.DateTimeFormat('en-LK',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(m+'-01T00:00:00Z'));$('archive-month').add(new Option(label,m))});let parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Colombo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()),get=k=>parts.find(p=>p.type===k).value,today=get('year')+'-'+get('month')+'-'+get('day'),coverage=SLGIAnalysis.yearCoverage(archiveDates,today);$('history-summary').textContent=`Past 365 days: ${coverage.available} of ${coverage.total} days available through ${coverage.end}. Latest saved day: ${coverage.latest||'none'}. Collection is requested four times daily when available.`;data.dates.slice().reverse().forEach(d=>$('date').add(new Option(d,d)));$('date').dispatchEvent(new Event('change'))}catch(err){$('state').textContent='No archive available';$('status-detail').textContent=err.message}})();
-if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js?v=16').catch(()=>{});
+$('csv').addEventListener('change',async e=>{try{let f=e.target.files[0];if(!f)return;if(f.size>10_000_000)throw Error('CSV exceeds 10 MB.');imported=importCSV(await f.text());let option=$('date').querySelector('option[value="local"]');if(!option){option=new Option('Imported CSV','local');$('date').append(option)}option.textContent=imported.date+' · local CSV';$('date').value='local';++navVersion;show(imported);$('import-status').textContent='Imported successfully. This data remains in this session.'}catch(err){$('import-status').textContent='Import failed: '+err.message}finally{e.target.value=''}});
+
+function archiveIndex(data){
+  if(!Array.isArray(data?.dates))throw Error('Invalid archive index');
+  const dates=[...new Set(data.dates.filter(slgiDate))].sort();
+  if(!dates.length)throw Error('No validated dates in archive');
+  return dates;
+}
+function displayIndex(dates,cached=false){
+  archiveDates=dates;archiveReady=true;
+  $('latest-day').disabled=false;$('yesterday-day').disabled=false;
+  $('workspace-freshness').textContent='Latest data: '+prettyDate(dates.at(-1));
+  $('workspace-check').textContent=cached?'Saved index · checking for newer dates':'Sri Lanka time';
+  const coverage=SLGIAnalysis.yearCoverage(dates,localDay());
+  $('history-summary').textContent='Past 365 days: '+coverage.available+' of '+coverage.total+' with saved readings.';
+}
+(async()=>{
+  try{
+    const saved=archiveIndex(JSON.parse(localStorage.getItem(indexKey)));
+    displayIndex(saved,true);applyRoute(SLGITabs.getContext());
+  }catch(_){}
+  try{
+    const response=await fetch('data/index.json',{cache:'no-store'});
+    if(!response.ok)throw Error('Archive index unavailable');
+    const dates=archiveIndex(await response.json());
+    try{localStorage.setItem(indexKey,JSON.stringify({dates}))}catch(_){}
+    const priorLatest=archiveDates.at(-1),wasLatest=selectedDate===priorLatest;
+    displayIndex(dates);loadCollectionStatus();
+    if(!selectedDate)applyRoute(SLGITabs.getContext());
+    else if(wasLatest&&dates.at(-1)>priorLatest&&!explicitInitialDate&&!userPickedDate&&!current?.imported)loadSelected(dates.at(-1));
+    else if(!current&&dates.includes(selectedDate))loadSelected(selectedDate);
+    else {updateDayNav();renderCalendar();renewableWatch.context()}
+  }catch(error){
+    if(!archiveReady){showNoDate(null,true);const [y,m]=localDay().split('-').map(Number);calendarMonth=Date.UTC(y,m-1,1);renderCalendar()}
+    else $('workspace-check').textContent='Using your saved archive index';
+  }
+})();
+if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js?v=17').catch(()=>{});
