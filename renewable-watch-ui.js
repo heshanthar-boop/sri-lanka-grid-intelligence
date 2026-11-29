@@ -100,7 +100,7 @@
     $('watch-source').addEventListener('change',()=>{if(report){selectedDate=report.rows.find(row=>dayState(row)==='flagged')?.date||selectedDate;render()}});
     run.addEventListener('click',scan);
     $('watch-export').addEventListener('click',()=>{if(!report)return;const text=C.csv(report,kinds()),url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'})),link=el('a');link.href=url;link.download=`SLGI-renewable-screen-${report.month}-${$('watch-source').value}.csv`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
-    return {context};
+    return {context,refresh:render};
   }
   root.SLGIRenewableWatchUI={attach};
 })(typeof globalThis==='undefined'?this:globalThis);

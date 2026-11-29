@@ -136,7 +136,7 @@
     $('analysis-last-week').addEventListener('click',()=>{const date=adapter.current()?.date;if(!date)return;const previous=A.shiftDate(date,-7);if(!adapter.dates().includes(previous)){status.textContent=previous+' has no saved data. Choose another comparison day.';return}$('analysis-reference').value=previous;invalidate('Same weekday selected. Tap Analyze selected day.')});
     $('analysis-previous').addEventListener('click',()=>{const date=adapter.current()?.date,previous=adapter.dates().filter(d=>d<date).sort().at(-1);if(!previous){status.textContent='No earlier saved day is available.';return}$('analysis-reference').value=previous;invalidate('Previous saved day selected: '+previous+'. Tap Analyze selected day.')});
     run.addEventListener('click',analyze);$('save-analysis').addEventListener('click',save);
-    return {context};
+    return {context,refresh:render};
   }
   root.SLGIAnalyst={attach};
 })(typeof globalThis==='undefined'?this:globalThis);
