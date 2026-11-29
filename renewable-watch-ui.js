@@ -7,7 +7,7 @@
     let report=null,ticket=0,initialized=false,selectedDate=null;
     const run=$('watch-run'),status=$('watch-status'),results=$('watch-results');
     const kinds=()=>$('watch-source').value==='both'?['solar','hydro']:[$('watch-source').value];
-    function invalidate(){ticket++;report=null;selectedDate=null;results.hidden=true;$('watch-export').disabled=true;run.disabled=!initialized;run.textContent='Screen this month';status.textContent='Settings changed. Screen the month to update the calendar.'}
+    function invalidate(){ticket++;report=null;selectedDate=null;results.hidden=true;$('watch-export').disabled=true;run.disabled=!initialized;run.textContent='Check this month';status.textContent='Settings changed. Screen the month to update the calendar.'}
     function context(){
       if(initialized)return;const dates=adapter.dates();if(!dates.length)return;
       const months=[...new Set(dates.map(date=>date.slice(0,7)))].sort().reverse(),select=$('watch-month');
@@ -22,7 +22,7 @@
       card(summary,'Candidate dates',String(flagged.length),'At least one screening pattern in shown sources');
       card(summary,'Dates with overlapping flags',$('watch-source').value==='both'?String(coincident.length):'Both sources only','Coincident sample labels do not establish a common cause');
       card(summary,'Confirmed curtailment','Not established','No operator evidence is included in this archive');
-      const coverage=$('watch-coverage');coverage.textContent=`Ground solar: ${report.solarDays}/${report.rows.length} days with an explicit complete series. Telemetered mini hydro: ${report.hydroDays}/${report.rows.length}. ${report.failed.length} archive downloads failed. A no-flag day is not proof of no curtailment.`;
+      const coverage=$('watch-coverage');coverage.textContent=`Ground solar: ${report.solarDays}/${report.rows.length} days with an explicit complete series. Mini hydro reported remotely: ${report.hydroDays}/${report.rows.length}. ${report.failed.length} archive downloads failed. A no-flag day is not proof of no curtailment.`;
       const calendar=$('watch-calendar');calendar.replaceChildren();
       const weekday=(new Date(report.month+'-01T00:00:00Z').getUTCDay()+6)%7;
       for(let blank=0;blank<weekday;blank++)calendar.append(el('span',null,'watch-blank'));
@@ -35,7 +35,7 @@
         button.addEventListener('click',()=>{selectedDate=row.date;render();$('watch-detail').scrollIntoView({behavior:'smooth',block:'start'})});calendar.append(button);
       });
       const list=$('watch-date-list');list.replaceChildren();
-      if(!flagged.length)list.append(el('p','No dates met these screening rules in the available target data. This does not rule out curtailment.','watch-copy'));
+      if(!flagged.length){const icon=el('span');icon.dataset.icon='clear';icon.setAttribute('aria-hidden','true');list.append(icon,el('p','No dates were flagged in the available readings. Check plant and operator records to confirm any reduction.','watch-copy'));}
       flagged.forEach(row=>{const button=el('button',null,'watch-date-row');button.type='button';button.append(el('strong',row.date));const labels=kinds().filter(kind=>row[kind].status==='flagged').map(kind=>`${C.SOURCES[kind].name}: ${row[kind].events.length} pattern signal${row[kind].events.length===1?'':'s'}`);button.append(el('span',labels.join(' · ')));if(row.coincident.length&&kinds().length===2)button.append(el('small',`${row.coincident.length} coincident flagged sample labels`));button.addEventListener('click',()=>{selectedDate=row.date;render();$('watch-detail').scrollIntoView({behavior:'smooth',block:'start'})});list.append(button)});
       renderDetail();
     }
@@ -94,7 +94,7 @@
         selectedDate=report.rows.find(row=>dayState(row)==='flagged')?.date||report.rows.find(row=>dayState(row)!=='missing')?.date||report.rows[0].date;
         render();$('watch-export').disabled=false;status.textContent=`Screen complete · ${month} · ${start}:00–${end}:00 Sri Lanka time. All flags are unconfirmed investigation candidates.`;
       }catch(error){if(request===ticket)status.textContent='Screen unavailable: '+error.message}
-      finally{if(request===ticket){run.disabled=false;run.textContent='Screen this month'}}
+      finally{if(request===ticket){run.disabled=false;run.textContent='Check this month'}}
     }
     ['watch-month','watch-window','watch-drop','watch-samples'].forEach(id=>$(id).addEventListener('change',invalidate));
     $('watch-source').addEventListener('change',()=>{if(report){selectedDate=report.rows.find(row=>dayState(row)==='flagged')?.date||selectedDate;render()}});
