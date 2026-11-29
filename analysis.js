@@ -59,7 +59,7 @@
     }
     return {count,average:count?sum/count:null,low,lowLabel:labels[lowIndex]||null,solarPeak,solarLabel:labels[solarIndex]||null,largestChange,changeLabel:labels[changeIndex]||null,solarCount:solar.filter(Number.isFinite).length};
   }
-  const sourceColors={'Major hydro':'#0876bd','Coal':'#c59a00','Oil (CEB)':'#c93535','Oil (IPP)':'#9247a9','Wind':'#218a4b','Solar':'#ec7a1b','Biomass':'#515966','Mini hydro':'#00a2b4','Storage (net)':'#ad5785','Reported net total':'#183f36'};
-  function sourceColor(name){return sourceColors[name]||'#4b6477'}
+  const sourceColors={'Major hydro':'#005c9b','Coal':'#856000','Oil (CEB)':'#b51e35','Oil (IPP)':'#68389a','Wind':'#166d3c','Solar':'#b24700','Biomass':'#455063','Mini hydro':'#007582','Storage (net)':'#97366f','Reported net total':'#153f35'};
+  function sourceColor(name){return sourceColors[name]||'#445a6d'}
   const api={periodDates,yearCoverage,dailyValue,periodSeries,intervalLabels,intervalSeries,zoomRange,selectionRange,dragRange,summarize,summarizePeriod,sourceColor};if(typeof module!=='undefined'&&module.exports)module.exports=api;root.SLGIAnalysis=api;
 })(typeof globalThis==='undefined'?this:globalThis);

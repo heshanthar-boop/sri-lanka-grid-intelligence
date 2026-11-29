@@ -8,12 +8,12 @@
       if(host.firstElementChild)continue;
       const key=host.dataset.icon||sources[host.dataset.source]||'grid';
       if(['hero','hydro-flow','solar-flow'].includes(key)){
-        const figure=document.createElement('img');figure.src='assets/icons/'+key+'.svg';
+        const figure=document.createElement('img');figure.src='assets/icons/'+key+'.svg?v=18';
         figure.alt='';figure.decoding='async';if(key!=='hero')figure.loading='lazy';host.append(figure);continue;
       }
       const svg=document.createElementNS(ns,'svg'),use=document.createElementNS(ns,'use');
       svg.setAttribute('viewBox','0 0 32 32');svg.setAttribute('aria-hidden','true');
-      use.setAttribute('href','assets/icons/sprite.svg#'+key);svg.append(use);host.append(svg);
+      use.setAttribute('href','assets/icons/sprite.svg?v=18#'+key);svg.append(use);host.append(svg);
     }
   }
   render(document);
