@@ -6,31 +6,49 @@
   const status=document.getElementById('language-status');
   trigger.addEventListener('click',()=>dialog.showModal());
   dialog.addEventListener('close',()=>trigger.focus());
-  const labels=[...document.querySelectorAll('[data-i18n]')];
-  const englishMarkup=Object.fromEntries(labels.map(node=>[node.dataset.i18n,node.textContent]));
-  let version=0;
-  const catalogs=new Map();
-  async function catalog(language){
-    if(!catalogs.has(language)){
-      const response=await fetch('locales/'+language+'.json');
-      if(!response.ok)throw Error('Language file unavailable');
-      catalogs.set(language,await response.json());
-    }
-    return catalogs.get(language);
+  const bindings=new WeakMap(),catalogs=new Map();
+  let version=0, english={}, dictionary={}, language='en';
+
+  function text(key,values={},fallback=''){
+    return (dictionary[key]??english[key]??fallback).replace(/\{(\w+)\}/g,(_,name)=>String(values[name]??''));
   }
-  async function apply(language){
-    const ticket=++version;
-    const [english,translated]=await Promise.allSettled([catalog('en'),language==='en'?Promise.resolve({}):catalog(language)]);
-    if(ticket!==version)return;
-    const dictionary=translated.value||{};
-    for(const node of labels){
-      const key=node.dataset.i18n,hasTranslation=!!dictionary[key];
-      node.textContent=dictionary[key]||english.value?.[key]||englishMarkup[key];
-      node.lang=hasTranslation?language:'en';
+  function render(node){
+    const entry=bindings.get(node);
+    const key=node.dataset.i18n;
+    node.textContent=text(key,entry.values,entry.fallback);
+    node.lang=dictionary[key]?language:'en';
+  }
+  function set(node,key,values={},fallback=''){
+    node.dataset.i18n=key;
+    bindings.set(node,{values,fallback});
+    render(node);
+    return node;
+  }
+  function clear(node){
+    delete node.dataset.i18n;
+    bindings.delete(node);
+    node.replaceChildren();
+  }
+  async function catalog(code){
+    if(!catalogs.has(code)){
+      const response=await fetch('locales/'+code+'.json?v=18');
+      if(!response.ok)throw Error('Language file unavailable');
+      catalogs.set(code,await response.json());
     }
-    status.hidden=language==='en';
-    status.textContent=dictionary['language.fallback']||'English is shown where translation is pending.';
-    status.lang=dictionary['language.fallback']?language:'en';
+    return catalogs.get(code);
+  }
+  for(const node of document.querySelectorAll('[data-i18n]'))bindings.set(node,{values:{},fallback:node.textContent});
+  async function apply(code){
+    const ticket=++version;
+    const [en,translated]=await Promise.allSettled([catalog('en'),code==='en'?Promise.resolve({}):catalog(code)]);
+    if(ticket!==version)return;
+    english=en.value||{};
+    dictionary=translated.value||{};
+    language=code;
+    for(const node of document.querySelectorAll('[data-i18n]'))if(bindings.has(node))render(node);
+    status.hidden=code==='en';
+    status.textContent=text('language.fallback',{},'English is shown where translation is pending.');
+    status.lang=dictionary['language.fallback']?code:'en';
   }
   select.addEventListener('change',()=>{
     try{localStorage.setItem('slgi:language',select.value)}catch(_){}
@@ -40,5 +58,6 @@
     const saved=localStorage.getItem('slgi:language');
     if(['en','si','ta'].includes(saved))select.value=saved;
   }catch(_){}
+  window.SLGILanguage={text,set,clear};
   apply(select.value);
 })();
