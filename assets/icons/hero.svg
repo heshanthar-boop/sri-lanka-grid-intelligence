@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 270 235" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img"><title>Sri Lanka’s electricity grid</title><style>.island{fill:#d9eee5;stroke:#57957e}.contour{fill:none;stroke:#9ac4b5}.links{fill:none;stroke:#237554;stroke-dasharray:4 5}.water{fill:none;stroke:#0876bd}.sun{fill:none;stroke:#ad5500}.tower{fill:none;stroke:#28634d}.node{fill:#28634d;stroke:none}text{font:600 13px system-ui,sans-serif;fill:#203c38;stroke:none}@media(prefers-color-scheme:dark){.island{fill:#193f39}.contour{stroke:#476d5d}.water{stroke:#5ab9f2}.sun{stroke:#f7ab55}.tower,.links{stroke:#7fccad}.node{fill:#7fccad}text{fill:#dfeee7}}</style>
+<path d="M130 13c9 8 12 18 12 28l12 17 14 8 11 26 15 21 9 26-3 28-14 22-30 18-34 14-27-7-16-19-11-27-1-31 8-26 15-25 11-32-1-21 13-20z" class="island"/>
+<path d="M81 166l20-29 12 10 20-31 17 30 13-12 20 32M83 176h97M91 188h79" class="contour"/>
+<path d="M106 158 141 120 154 79l27 53" class="links"/>
+<path d="M100 154h15l12 22H94zm-17 12c5-4 9 4 14 0m-18 9c5-4 9 4 14 0" class="water"/><circle cx="110" cy="169" r="4" class="water"/>
+<path d="M151 61h22l11 17h-40zm-5 11h33m-22-11-3 17m11-17 4 17m-16 0-2 8m21-8 3 8" class="sun"/><circle cx="182" cy="53" r="6" class="sun"/>
+<path d="m132 130 8-25h5l8 25m-18-10h15m-12-8h9m-12 8 15 8m-16 0 16-8" class="tower"/>
+<circle cx="141" cy="120" r="3" class="node"/><circle cx="154" cy="79" r="3" class="node"/><circle cx="181" cy="132" r="3" class="node"/>
+<path d="M41 46h33m-16-6v12m149 129h25m-12-6v12" class="contour"/></svg>
