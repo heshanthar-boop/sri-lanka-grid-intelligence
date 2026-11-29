@@ -4,6 +4,7 @@
   function hashId(){try{return decodeURIComponent(location.hash.slice(1))}catch(_){return ''}}
   function nameForHash(){
     const id=hashId();
+    if(/^plan-(grid|bess|rooftop|ground)$/.test(id))return 'planning';
     if(id.startsWith('view-')&&panels.some(p=>p.dataset.panel===id.slice(5)))return id.slice(5);
     return document.getElementById(id)?.closest('[data-panel]')?.dataset.panel||'overview';
   }
