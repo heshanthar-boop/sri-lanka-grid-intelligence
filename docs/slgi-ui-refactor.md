@@ -60,3 +60,10 @@ Sinhala and Tamil have navigation labels with English fallback for pending trans
 | Offline | Visit a known date, let the service worker install, then reload offline and inspect that date. Recheck the UI when back online. |
 
 The Node and Python suites cover the archived data, engineering models and KPI contracts. DOM smoke checks exercise date selection, missing readings, source chip URLs, both worksheet samples and CSV import. Browser rendering checks are listed above for desktop and 360 px.
+
+## Light theme, Sinhala and energy estimates
+
+- The dashboard uses light surfaces, stronger source line colours and a readable readings table regardless of the OS appearance setting.
+- Sinhala mode explains the main screens and Energy/KPI results in simple Sinhala, retaining familiar English technical terms and units.
+- Energy in Explore estimates kWh or MWh for Day, Week, Month or six rolling months, with all-hours, daytime and night filters. Six months ends on the selected date. The estimate treats each MW reading as representative of the previous 15 minutes. Series coverage is shown independently and missing values are excluded. These estimates are separate from measured plant kWh.
+- QA: change the OS appearance to dark and confirm the dashboard stays light. Switch between Sinhala and English with a result visible. Check 2 MW for 96 readings produces 48 MWh or 48,000 kWh.

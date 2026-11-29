@@ -278,7 +278,7 @@ body.slgi {
 .slgi-energy-method,.slgi-energy-warning,#energy-signed { color:var(--slgi-muted); font-size:14px; }
 .slgi-energy-warning { background:#fff0d8; color:#684207; border-left:3px solid #986707; padding:8px 10px; }
 .slgi #energy-table tbody td:nth-child(2),.slgi #energy-daily-table tbody td:nth-child(3) { color:#122f42; font-weight:730; }
-.slgi .slgi-energy-negative { color:#8b2552; }
+.slgi :is(#energy-table,#energy-daily-table) tbody td.slgi-energy-negative { color:#8b2552; }
 @media(max-width:550px) {
   .slgi-energy-controls { grid-template-columns:1fr 1fr; }
   .slgi-energy-controls label:first-child { grid-column:1/-1; }
