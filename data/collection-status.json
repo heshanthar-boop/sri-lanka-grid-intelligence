@@ -1,14 +1,21 @@
 {
   "schema_version": 1,
-  "checked_utc": "2026-11-29T17:46:43.398078+00:00",
+  "checked_utc": "2026-11-30T02:43:12.421685+00:00",
   "latest_date": "2026-11-25",
   "requested_dates": [
+    "2026-11-29",
     "2026-11-28",
     "2026-11-27",
     "2026-11-26"
   ],
   "accepted_dates": [],
   "unavailable": [
+    {
+      "date": "2026-11-29",
+      "code": "source_empty",
+      "reason": "Source returned no observations",
+      "raw": "2026-11-29-10e1176857b0709fc5f4175f617e63cdb5bfa24871fc1d06f06e22fc31a326eb.json.gz"
+    },
     {
       "date": "2026-11-28",
       "code": "source_empty",
