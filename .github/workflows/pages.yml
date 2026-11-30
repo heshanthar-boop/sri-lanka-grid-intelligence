@@ -47,7 +47,7 @@ jobs:
         run: |
           mkdir -p public
           cp index.html style.css workspace.css planning.css grid-planning.js planning-content.js planning-ui.js ui-tabs.js plant-analysis.js plant-desk-ui.js app.js freshness.js gestures.js analytics.js analyst-ui.js renewable-watch.js renewable-watch-ui.js analysis.js holidays.js exports.js sw.js manifest.webmanifest icon.svg sample-template.csv public/
-          cp refactor.css official.css official.js today-ui.js explore-ui.js plant-wizard.js illustrations.js i18n.js energy-analysis.js energy-ui.js public/
+          cp refactor.css official.css official-analysis.js official.js today-ui.js explore-ui.js plant-wizard.js illustrations.js i18n.js energy-analysis.js energy-ui.js public/
           cp -r icons assets locales data public/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
