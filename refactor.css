@@ -53,7 +53,7 @@ body.slgi {
 #show-glossary { min-width:44px; }
 .slgi .workspace-shell { max-width:1260px; margin:0 auto; padding:0 22px 28px; }
 .slgi .workspace-nav { z-index:100; margin:0; padding:8px 0; background:var(--slgi-bg); box-shadow:none; }
-.slgi .workspace-tabs { grid-template-columns:repeat(4,minmax(0,1fr)); padding:4px; gap:3px; border-color:var(--slgi-edge); background:var(--slgi-paper); }
+.slgi .workspace-tabs { grid-template-columns:repeat(5,minmax(0,1fr)); padding:4px; gap:3px; border-color:var(--slgi-edge); background:var(--slgi-paper); }
 .slgi .workspace-tabs button { align-items:center; justify-content:center; padding:5px 3px; color:var(--slgi-muted); border-radius:8px; }
 .slgi .workspace-tabs button strong { font-size:14px; white-space:normal; line-height:1.25; }
 .slgi .workspace-tabs button strong span { display:inline; font:inherit; color:inherit; white-space:normal; }

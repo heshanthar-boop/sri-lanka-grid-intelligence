@@ -27,12 +27,13 @@
     const [tab, section] = resolve(id);
     const params = new URLSearchParams(query);
     return {tab, section: params.get('section') || section, date: params.get('date'),
-      period: params.get('period'), sources: params.has('source') ? params.getAll('source').filter(Boolean) : null};
+      period: params.get('period'), follow:params.get('follow')==='latest', sources: params.has('source') ? params.getAll('source').filter(Boolean) : null};
   }
 
   function hashFor(next = route) {
     const params = new URLSearchParams();
     if (next.date) params.set('date', next.date);
+    if (next.follow) params.set('follow','latest');
     if (next.period && next.period !== 'day') params.set('period', next.period);
     if (next.sources) (next.sources.length ? next.sources : ['']).forEach(key => params.append('source', key));
     if (next.section) params.set('section', next.section);
@@ -101,6 +102,7 @@
     const link = event.target.closest('a[href^="#"]');
     if (!control && !link) return;
     const id = control ? control.dataset.openTab : link.getAttribute('href').slice(1);
+    if (!control && id.includes('?')) return;
     if (id === 'main-content') {
       event.preventDefault();
       document.getElementById(id).focus();

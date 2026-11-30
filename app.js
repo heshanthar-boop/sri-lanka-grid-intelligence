@@ -11,8 +11,8 @@ function prettyDate(iso){
   return ['day','month','year'].map(type=>parts.find(part=>part.type===type).value).join(' ');
 }
 let selectedDate=null,archiveReady=false;
-const explicitInitialDate=new URLSearchParams(location.hash.split('?')[1]).has('date');
-let userPickedDate=false;
+let followArchiveLatest=!SLGITabs.getContext().date||SLGITabs.getContext().follow;
+let archiveRequest=null;
 const indexKey='slgi:archive-dates:v1';
 function slgiDate(value){try{return !!value&&SLGIAnalysis.periodDates(value,'day')[0]===value}catch(_){return false}}
 function localDay(now=new Date()){
@@ -25,11 +25,11 @@ function dateOption(date){
   $('date').value=date;
 }
 function syncRoute(push=false){
-  SLGITabs.setContext({date:current?.imported?null:selectedDate,period,sources:customInitialized?[...customSelection]:null},push);
+  SLGITabs.setContext({date:current?.imported?null:selectedDate,period,follow:followArchiveLatest&&!current?.imported,sources:customInitialized?[...customSelection]:null},push);
 }
 async function loadCollectionStatus(){
   let status=null;
-  try{const response=await fetch('data/collection-status.json',{cache:'no-store'});if(response.ok)status=await response.json()}catch(_){}
+  try{const response=await fetch('data/collection-status.json',{cache:'no-store',signal:AbortSignal.timeout(15000)});if(response.ok)status=await response.json()}catch(_){}
   const message=SLGIFreshness.describe(status,archiveDates);
   $('collection-heading').textContent=message.heading;$('collection-detail').textContent=message.detail;$('collection-checked').textContent=message.checked;
   $('collection-status').classList.toggle('stale',message.stale);
@@ -218,7 +218,7 @@ $('chart').addEventListener('wheel',event=>{
 },{passive:false});
 
 
-async function fetchDay(date){if(dayCache.has(date))return dayCache.get(date);if(dayRequests.has(date))return dayRequests.get(date);let request=(async()=>{let r=await fetch(`data/days/${encodeURIComponent(date)}.json`);if(!r.ok)throw Error(`Could not load ${date}`);let result=await r.json();dayCache.set(date,result);return result})();dayRequests.set(date,request);try{return await request}finally{dayRequests.delete(date)}}
+async function fetchDay(date){if(dayCache.has(date))return dayCache.get(date);if(dayRequests.has(date))return dayRequests.get(date);let request=(async()=>{let r=await fetch(`data/days/${encodeURIComponent(date)}.json`,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error(`Could not load ${date}`);let result=await r.json();dayCache.set(date,result);return result})();dayRequests.set(date,request);try{return await request}finally{dayRequests.delete(date)}}
 async function draw(){
   if($('view-dispatch').hidden){drawVersion++;cancelTouch();chartModel=null;return}
   if(!current)return;cancelTouch();chartModel=null;setReadings(null);$('chart').replaceChildren(el('p','Drawing the chart…','chart-empty'));$('legend').replaceChildren();$('chart-detail').replaceChildren();$('download-csv').disabled=true;$('export-chart').disabled=true;const request=++drawVersion,sel=$('series').value,kind=sel==='groups'?'groups':sel==='total'?'total':sel==='custom'?'custom':sel.startsWith('group:')?'group':'plant';
@@ -260,7 +260,7 @@ function moveDay(step){
 }
 $('prev-day').addEventListener('click',()=>moveDay(-1));
 $('next-day').addEventListener('click',()=>moveDay(1));
-$('latest-day').addEventListener('click',()=>loadSelected(archiveDates.at(-1),true));
+$('latest-day').addEventListener('click',()=>loadSelected(archiveDates.at(-1),true,true));
 $('yesterday-day').addEventListener('click',()=>loadSelected(SLGIAnalytics.shiftDate(localDay(),-1),true));
 $('calendar-panel').addEventListener('keydown',event=>{
   if(event.key!=='Escape')return;
@@ -351,10 +351,10 @@ function clearSelected(){
   $('provenance').textContent='No source file for this selection.';
   analyst.context();plantDesk.context();gridPlanning.context();
 }
-async function loadSelected(date,push=false){
+async function loadSelected(date,push=false,follow=false){
   if(date==='local'&&imported){++navVersion;show(imported);return}
   if(!slgiDate(date))return;
-  if(push)userPickedDate=true;
+  if(push)followArchiveLatest=follow;
   const ticket=++navVersion;
   selectedDate=date;dateOption(date);
   clearSelected();updateDayNav();syncRoute(push);
@@ -398,7 +398,8 @@ function applyRoute(route){
     button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
   }
   customInitialized=!!keys;customSelection=new Set(keys||[]);
-  const date=slgiDate(route.date)?route.date:archiveDates.at(-1);
+  followArchiveLatest=route.follow||!slgiDate(route.date);
+  const date=followArchiveLatest?archiveDates.at(-1):route.date;
   if(date!==selectedDate||!current){if(date)loadSelected(date);return}
   if(!customInitialized){customSelection=new Set(Object.keys(current.groups).map(name=>'g:'+name));customInitialized=true}
   renderChecklist();draw();if(!$('view-dispatch').hidden&&$('explore-insights').open)renderInsights();syncRoute();
@@ -406,7 +407,7 @@ function applyRoute(route){
 document.addEventListener('slgi:route',event=>{if(archiveReady)applyRoute(event.detail)});
 function csvRows(text){let rows=[],row=[],s='',q=false;for(let i=0;i<text.length;i++){let c=text[i];if(q){if(c==='"'&&text[i+1]==='"'){s+='"';i++}else if(c==='"')q=false;else s+=c}else if(c==='"'){if(s)throw Error('Invalid quote');q=true}else if(c===','){row.push(s);s=''}else if(c==='\n'){row.push(s.replace(/\r$/,''));rows.push(row);row=[];s=''}else s+=c}if(q)throw Error('Unclosed quote');if(s||row.length){row.push(s.replace(/\r$/,''));rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()))}
 function importCSV(text){let rows=csvRows(text.replace(/^\uFEFF/,''));let header=rows.shift().map(x=>x.trim().toLowerCase());let ix=['timestamp','source','category','mw'].map(k=>header.indexOf(k));if(ix.some(i=>i<0))throw Error('CSV must contain timestamp, source, category, mw headers.');let plants={},category={},allDates=[];for(let r of rows){let [t,name,g,v]=ix.map(i=>(r[i]??'').trim());if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::00)?(?:\+05:30)?$/.test(t)||!name||!g||v===''||!Number.isFinite(Number(v)))throw Error('Invalid row: use a local ISO timestamp, source, category and numeric MW.');let clean=t.replace(/\+05:30$/,'');let ms=Date.parse(clean+'Z');if(!Number.isFinite(ms)||new Date(ms).toISOString().slice(0,16)!==clean.slice(0,16)||ms%900000!==0)throw Error('Invalid quarter-hour timestamp.');if(category[name]&&category[name]!==g)throw Error('A source has more than one category.');category[name]=g;plants[name]??={};if(ms in plants[name])throw Error('Duplicate source and timestamp.');plants[name][ms]=Number(v);allDates.push(ms)}if(!allDates.length)throw Error('No observations.');let first=Math.min(...allDates),base=first-900000;if(new Date(base).toISOString().slice(11,16)!=='00:00')throw Error('First label must be 00:15 on the selected day.');let expected=Array.from({length:96},(_,i)=>base+(i+1)*900000),groups={};Object.keys(plants).forEach(name=>{if(Object.keys(plants[name]).length!==96||expected.some(t=>!(t in plants[name])))throw Error(`Source ${name} must have exactly 96 aligned observations.`);plants[name]=expected.map(t=>plants[name][t]);let g=category[name];groups[g]??=Array(96).fill(0);groups[g]=groups[g].map((v,i)=>v+plants[name][i])});return {date:new Date(base).toISOString().slice(0,10),sheet:'Local CSV',imported:true,groups,plants,plant_categories:category,total:Array.from({length:96},(_,i)=>Object.values(groups).reduce((s,a)=>s+a[i],0))}}
-$('csv').addEventListener('change',async e=>{try{let f=e.target.files[0];if(!f)return;if(f.size>10_000_000)throw Error('CSV exceeds 10 MB.');imported=importCSV(await f.text());let option=$('date').querySelector('option[value="local"]');if(!option){option=new Option('Imported CSV','local');$('date').append(option)}option.textContent=imported.date+' · local CSV';$('date').value='local';++navVersion;show(imported);SLGILanguage.set($('import-status'),"about.imported",{},"Imported successfully. This data remains in this session.")}catch(err){$('import-status').textContent='Import failed: '+err.message}finally{e.target.value=''}});
+$('csv').addEventListener('change',async e=>{try{let f=e.target.files[0];if(!f)return;if(f.size>10_000_000)throw Error('CSV exceeds 10 MB.');imported=importCSV(await f.text());let option=$('date').querySelector('option[value="local"]');if(!option){option=new Option('Imported CSV','local');$('date').append(option)}option.textContent=imported.date+' · local CSV';$('date').value='local';++navVersion;followArchiveLatest=false;show(imported);SLGILanguage.set($('import-status'),"about.imported",{},"Imported successfully. This data remains in this session.")}catch(err){$('import-status').textContent='Import failed: '+err.message}finally{e.target.value=''}});
 
 function archiveIndex(data){
   if(!Array.isArray(data?.dates))throw Error('Invalid archive index');
@@ -414,7 +415,7 @@ function archiveIndex(data){
   if(!dates.length)throw Error('No validated dates in archive');
   return dates;
 }
-function displayIndex(dates,cached=false){
+function displayIndex(dates){
   archiveDates=dates;archiveReady=true;
   $('latest-day').disabled=false;$('yesterday-day').disabled=false;
   SLGILanguage.set($('workspace-freshness'),"date.fresh",{date:prettyDate(dates.at(-1))},"Latest data: {date}");
@@ -422,25 +423,38 @@ function displayIndex(dates,cached=false){
   const coverage=SLGIAnalysis.yearCoverage(dates,localDay());
   $('history-summary').textContent='Past 365 days: '+coverage.available+' of '+coverage.total+' with saved readings.';
 }
-(async()=>{
-  try{
-    const saved=archiveIndex(JSON.parse(localStorage.getItem(indexKey)));
-    displayIndex(saved,true);applyRoute(SLGITabs.getContext());
-  }catch(_){}
-  try{
-    const response=await fetch('data/index.json',{cache:'no-store'});
-    if(!response.ok)throw Error('Archive index unavailable');
-    const dates=archiveIndex(await response.json());
-    try{localStorage.setItem(indexKey,JSON.stringify({dates}))}catch(_){}
-    const priorLatest=archiveDates.at(-1),wasLatest=selectedDate===priorLatest;
-    displayIndex(dates);loadCollectionStatus();
-    if(!selectedDate)applyRoute(SLGITabs.getContext());
-    else if(wasLatest&&dates.at(-1)>priorLatest&&!explicitInitialDate&&!userPickedDate&&!current?.imported)loadSelected(dates.at(-1));
-    else if(!current&&dates.includes(selectedDate))loadSelected(selectedDate);
-    else {updateDayNav();renderCalendar();renewableWatch.context()}
-  }catch(error){
-    if(!archiveReady){showNoDate(null,true);const [y,m]=localDay().split('-').map(Number);calendarMonth=Date.UTC(y,m-1,1);renderCalendar()}
-    else $('workspace-check').textContent='Using your saved archive index';
-  }
-})();
-if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js?v=19').catch(()=>{});
+function refreshArchive(){
+  if(archiveRequest)return archiveRequest;
+  archiveRequest=(async()=>{
+    try{
+      const response=await fetch('data/index.json',{cache:'no-store',signal:AbortSignal.timeout(15000)});
+      if(!response.ok)throw Error('Archive index unavailable');
+      const dates=archiveIndex(await response.json());
+      try{localStorage.setItem(indexKey,JSON.stringify({dates}))}catch(_){}
+      const newer=dates.at(-1)!==archiveDates.at(-1);
+      displayIndex(dates);
+      loadCollectionStatus();
+      if(!selectedDate)applyRoute(SLGITabs.getContext());
+      else if(followArchiveLatest&&newer&&!current?.imported)loadSelected(dates.at(-1));
+      else if(!current&&dates.includes(selectedDate))loadSelected(selectedDate);
+      else {updateDayNav();renderCalendar();if(newer)renewableWatch.context()}
+    }catch(_){
+      if(!archiveReady){
+        showNoDate(null,true);
+        const [y,m]=localDay().split('-').map(Number);
+        calendarMonth=Date.UTC(y,m-1,1);
+        renderCalendar();
+      }else $('workspace-check').textContent='Using your saved archive index';
+    }finally{archiveRequest=null}
+  })();
+  return archiveRequest;
+}
+try{
+  const saved=archiveIndex(JSON.parse(localStorage.getItem(indexKey)));
+  displayIndex(saved);
+  applyRoute(SLGITabs.getContext());
+}catch(_){}
+refreshArchive();
+setInterval(()=>{if(!document.hidden)refreshArchive()},300000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshArchive()});
+if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js?v=20').catch(()=>{});

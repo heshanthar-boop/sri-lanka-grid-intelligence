@@ -51,7 +51,7 @@ async function test() {
   await page.goto(base+'#view-today?date=2026-11-25');
   await page.waitForFunction(()=>document.querySelector('#peak').textContent.endsWith('MW'),{},{timeout:12000});
   output('Latest headline',await page.locator('#today-headline').textContent());
-  assert.equal(await page.locator('#workspace-tabs [role=tab]').count(),4);
+  assert.equal(await page.locator('#workspace-tabs [role=tab]').count(),5);
   assert.match(await page.locator('#today-headline').textContent(),/25 Nov 2026/);
   assert.equal(await page.locator('#mix-chart svg circle').count(),8);
   await noOverflow(page,'Today 360');
@@ -199,6 +199,48 @@ async function test() {
   assert.equal(await desktop.locator('[data-source-chip=wind]').getAttribute('aria-pressed'),'false');
   assert.deepEqual(errors,[]);
   output('Light dashboard with dark OS preference and shareable URL');
+  const officialDate='2026-11-26',dispatchDate='2026-11-25';
+  const checked='2026-11-30T02:00:00+00:00';
+  const daySummary={net_mwh:50,generation_mwh:55,available:3,listed:4,groups:{
+    'Major hydro':{mwh:40,available:1,listed:1},
+    Solar:{mwh:15,available:1,listed:1},
+    Coal:{mwh:null,available:0,listed:1},
+    'Storage (net)':{mwh:-5,available:1,listed:1}
+  }};
+  const rows=[
+    {plant_id:1,plant:'Example hydro',publisher_category:'Major Hydro',source:'Major hydro',mwh:40},
+    {plant_id:2,plant:'Example solar',publisher_category:'Solar',source:'Solar',mwh:15},
+    {plant_id:3,plant:'Example coal',publisher_category:'Coal',source:'Coal',mwh:null},
+    {plant_id:4,plant:'Example battery',publisher_category:'BESS',source:'Storage (net)',mwh:-5}
+  ];
+  let officialLatest=officialDate,check=checked;
+  await page.route('**/data/official/index.json',route=>route.fulfill({json:{
+    schema_version:1,checked_at:check,edl:{status:'verification_required'},
+    pucsl:{status:'ok',latest:officialLatest,dispatch_latest:dispatchDate,days:{[dispatchDate]:daySummary,[officialDate]:daySummary}}
+  }}));
+  await page.route('**/data/official/pucsl/*.json',route=>{
+    const date=new URL(route.request().url()).pathname.split('/').at(-1).slice(0,-5);
+    return route.fulfill({json:{date,rows,summary:daySummary,source_url:'https://gendata.pucsl.gov.lk/generation-profile'}});
+  });
+  await page.goto(base+'#view-official');
+  await page.waitForFunction(()=>document.querySelector('#official-status').textContent.includes('26 Nov 2026'));
+  assert.equal(await page.locator('.official-card strong').first().textContent(),'50 MWh');
+  assert.equal(await page.locator('.official-card strong').nth(3).textContent(),'-5 MWh');
+  assert.match(await page.locator('#official-content').textContent(),/3 of 4 published rows/);
+  assert.match(await page.locator('#official-content').textContent(),/no complete record for this date/);
+  await noOverflow(page,'Official Data mobile');
+  await page.locator('#official-source').selectOption('edl');
+  assert.match(await page.locator('#official-status').textContent(),/browser verification/);
+  assert.equal(await page.getByRole('link',{name:/Open EDL GenSum/}).getAttribute('href'),'https://edlcare.edl.lk/gensum/details');
+  await page.locator('#official-source').selectOption('pucsl');
+  officialLatest=dispatchDate;check='2026-11-30T08:00:00+00:00';
+  await page.locator('#official-refresh').click();
+  await page.waitForFunction(()=>document.querySelector('#official-status').textContent.includes('25 Nov 2026'));
+  await page.getByRole('link',{name:/Open this day in Explore/}).click();
+  await page.waitForFunction(()=>document.querySelector('#tab-explore').getAttribute('aria-selected')==='true');
+  await page.locator('#latest-day').click();
+  await page.waitForFunction(()=>location.hash.includes('follow=latest'));
+  output('Official source tab, latest selection, coverage and dispatch link');
   await browser.close();
 }
 test().then(()=>server.close(),error=>{console.error(error);server.close();process.exit(1)});
