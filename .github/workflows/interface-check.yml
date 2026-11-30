@@ -19,5 +19,5 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --no-package-lock playwright@1.56.1
       - run: npx playwright install --with-deps chromium
-      - run: node --test tests/test_energy.js tests/test_charts.js
+      - run: node --test tests/test_energy.js tests/test_charts.js tests/test_official_analysis.js
       - run: node tests/ui-smoke.cjs
