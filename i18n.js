@@ -31,7 +31,7 @@
   }
   async function catalog(code){
     if(!catalogs.has(code)){
-      const response=await fetch('locales/'+code+'.json?v=19');
+      const response=await fetch('locales/'+code+'.json?v=20');
       if(!response.ok)throw Error('Language file unavailable');
       catalogs.set(code,await response.json());
     }

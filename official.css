@@ -1,0 +1,38 @@
+.slgi[data-active-tab=official] .slgi-datebar { display:none; }
+.official-heading,.official-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:14px; justify-content:space-between; }
+.official-heading p { margin-top:4px; }
+.official-today-link { margin-top:10px; }
+.official-sources { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:12px 0; }
+.official-source,.official-toolbar,.official-card,.official-section {
+  background:#fff; border:1px solid #d2dee8; border-radius:15px; padding:14px 16px; min-width:0;
+}
+.official-source h3,.official-card h3,.official-section h3 { margin:0; }
+.official-source p { margin:6px 0; color:#34536b; font-size:14px; }
+.official-source a { display:inline-flex; min-height:44px; align-items:center; color:#155e83; font-weight:700; }
+.official-toolbar { margin-bottom:12px; justify-content:flex-start; }
+.official-toolbar label { display:grid; gap:4px; min-width:0; flex:0 1 190px; font-size:14px; font-weight:700; }
+.official-toolbar select { width:100%; }
+.official-toolbar p { margin:0; font-size:14px; color:#34536b; }
+.official-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(155px,1fr)); gap:10px; margin:0 0 10px; }
+.slgi .official-card h3 { font-size:14px; color:#34536b; }
+.official-card strong { display:block; margin-top:8px; font-size:clamp(22px,3vw,34px); letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
+.official-card:first-child { background:#eaf4fb; border-color:#b1cede; }
+.official-section { margin-bottom:10px; }
+.official-section > summary { padding:9px 0; font-weight:700; cursor:pointer; }
+.official-section .slgi-readings-scroll { max-height:485px; }
+.official-section th[scope=row] { position:static; color:#172d43; text-align:left; }
+.official-section td,.official-section th { white-space:normal; }
+.official-section td:not(:first-child) { font-variant-numeric:tabular-nums; }
+.official-section .official-number { white-space:nowrap; }
+.official-section .official-bar { display:block; height:4px; max-width:350px; margin-top:5px; background:#d9e9f4; border-radius:6px; }
+.official-section .official-bar i { display:block; height:100%; background:#176c94; border-radius:inherit; }
+.official-method p { color:#34536b; font-size:14px; }
+@media(max-width:750px) {
+  .slgi .workspace-tabs button strong { font-size:11px; }
+  .official-source,.official-toolbar,.official-card,.official-section { padding:10px; }
+  .official-sources { gap:6px; }
+  .official-toolbar { gap:8px; }
+  .official-toolbar label { flex:1 1 140px; }
+  .official-toolbar p { flex-basis:100%; }
+  .official-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+}

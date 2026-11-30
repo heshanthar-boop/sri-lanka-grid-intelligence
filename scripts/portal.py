@@ -18,9 +18,9 @@ def save_report(accepted,errors,requested_dates,checked_utc=None):
     path=ROOT/'data/collection-status.json';temp=path.with_suffix('.tmp')
     temp.write_text(json.dumps(public,indent=2),encoding='utf-8');temp.replace(path)
 def sha(b):return hashlib.sha256(b).hexdigest()
-def get(url):
+def get(url, timeout=120):
     req=urllib.request.Request(url,headers={'User-Agent':'SLGI research archive/1.0'})
-    with urllib.request.urlopen(req,timeout=120) as r:
+    with urllib.request.urlopen(req,timeout=timeout) as r:
         data=r.read(30_000_001)
         if len(data)>30_000_000: raise ValueError('Response too large')
         obj=json.loads(data)

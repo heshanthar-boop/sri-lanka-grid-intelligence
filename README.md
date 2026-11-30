@@ -142,3 +142,11 @@ These two example values illustrate format only and are not included as measurem
 - PUCSL's [generation data page](https://www.pucsl.gov.lk/generation-data/) links its dashboards and archives. Public availability does not establish reuse rights or completeness.
 
 On the 27 November check, the portal returned null values for all requested observations for 26 November, so that date was rejected and its raw response kept for diagnosis. This could reflect reporting delay or another source issue; no cause was established.
+
+## Official generation data
+
+Open **Official Data** to see PUCSL's published daily plant and aggregate energy in MWh, with source shares, signed battery energy, row coverage and a CSV download. Daily energy is collected independently of the 15-minute MW dispatch archive. Never use the daily report to fabricate a dispatch curve. The daily API's available-capacity field stays in the source archive because its field name and apparent engineering unit require clarification before display.
+
+The Pages workflow checks four times a day and on a publish. An open Official Data tab checks the saved archive every five minutes. The regular archive follows new data in **Latest** mode. An explicitly selected past day stays pinned. The first successful daily seed requests about six months; later runs revisit the most recent 14 days. Accepted data remains available through temporary source failures.
+
+EDL GenSum is linked directly. If its site requires browser verification for the updater, that status is shown. Automated EDL figure import requires a publicly accessible data feed from the publisher.
