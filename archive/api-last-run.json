@@ -1,36 +1,15 @@
 {
-  "checked_utc": "2026-11-30T13:33:17.271421+00:00",
+  "checked_utc": "2026-12-01T05:47:06.234456+00:00",
   "requested_dates": [
-    "2026-11-29",
-    "2026-11-28",
-    "2026-11-27",
-    "2026-11-26"
+    "2026-11-30"
   ],
-  "accepted": [
+  "accepted": [],
+  "errors": [
     {
-      "date": "2026-11-29",
-      "observations": 3744,
-      "plants": 39,
-      "raw": "2026-11-29-7741bcb2cc8c7dffa5e6ed0c1a0321ad64d224db6872c2bb9b2eec9946892f57.json.gz"
-    },
-    {
-      "date": "2026-11-28",
-      "observations": 3744,
-      "plants": 39,
-      "raw": "2026-11-28-83de68270ef60f0e9b644d6b3dff046cd0c106dfc19da00b5f28ff922aee666b.json.gz"
-    },
-    {
-      "date": "2026-11-27",
-      "observations": 3744,
-      "plants": 39,
-      "raw": "2026-11-27-e021163f0d4b262902eb77ee51d05f2ecf49df9a46853c8fa16001a0b2f1a05e.json.gz"
-    },
-    {
-      "date": "2026-11-26",
-      "observations": 3744,
-      "plants": 39,
-      "raw": "2026-11-26-4a557046d94a04f278bbf28a3ba5a0ac496ffbe327f3f89b5186b3a6029da858.json.gz"
+      "date": "2026-11-30",
+      "code": "source_blank",
+      "reason": "Source returned 3744 observations, all with null dispatch values",
+      "raw": "2026-11-30-e564dc2c443a6ea3a77b30e5751fce164f9e853cadda59359513dddd4a7584d7.json.gz"
     }
-  ],
-  "errors": []
+  ]
 }
