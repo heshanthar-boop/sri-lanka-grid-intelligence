@@ -1,12 +1,19 @@
 {
   "schema_version": 1,
-  "checked_utc": "2026-12-05T11:53:09.719352+00:00",
+  "checked_utc": "2026-12-05T22:17:58.451651+00:00",
   "latest_date": "2026-12-03",
   "requested_dates": [
+    "2026-12-05",
     "2026-12-04"
   ],
   "accepted_dates": [],
   "unavailable": [
+    {
+      "date": "2026-12-05",
+      "code": "source_blank",
+      "reason": "Source returned 3744 observations, all with null dispatch values",
+      "raw": "2026-12-05-81d8570bc3a5fdbaf9240272c398a0564463de5a4ff86dbecdbd0519684b96ae.json.gz"
+    },
     {
       "date": "2026-12-04",
       "code": "source_blank",
