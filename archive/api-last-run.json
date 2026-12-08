@@ -1,25 +1,17 @@
 {
-  "checked_utc": "2026-12-07T13:16:37.974365+00:00",
+  "checked_utc": "2026-12-08T04:22:10.842291+00:00",
   "requested_dates": [
-    "2026-12-06",
-    "2026-12-05",
-    "2026-12-04"
+    "2026-12-07",
+    "2026-12-06"
   ],
-  "accepted": [
-    {
-      "date": "2026-12-05",
-      "observations": 3744,
-      "plants": 39,
-      "raw": "2026-12-05-b60a641d0ed7988a6bd3a7b9e8a9653bfcff076666904265946588033e811044.json.gz"
-    },
-    {
-      "date": "2026-12-04",
-      "observations": 3744,
-      "plants": 39,
-      "raw": "2026-12-04-c2a8a064cf0566d8651501253dd2410e6f74a8d730fbaeefaa5a605fa11724ee.json.gz"
-    }
-  ],
+  "accepted": [],
   "errors": [
+    {
+      "date": "2026-12-07",
+      "code": "source_blank",
+      "reason": "Source returned 3744 observations, all with null dispatch values",
+      "raw": "2026-12-07-f2aeef61a83e186b76ba107aa2fe07f2c57b6bfa0cc9b09de58ba4ab54991082.json.gz"
+    },
     {
       "date": "2026-12-06",
       "code": "source_blank",
