@@ -1,24 +1,22 @@
 {
   "schema_version": 1,
-  "checked_utc": "2026-12-08T04:22:10.842291+00:00",
-  "latest_date": "2026-12-05",
+  "checked_utc": "2026-12-08T21:21:27.772356+00:00",
+  "latest_date": "2026-12-07",
   "requested_dates": [
+    "2026-12-08",
     "2026-12-07",
     "2026-12-06"
   ],
-  "accepted_dates": [],
+  "accepted_dates": [
+    "2026-12-07",
+    "2026-12-06"
+  ],
   "unavailable": [
     {
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "code": "source_blank",
       "reason": "Source returned 3744 observations, all with null dispatch values",
-      "raw": "2026-12-07-f2aeef61a83e186b76ba107aa2fe07f2c57b6bfa0cc9b09de58ba4ab54991082.json.gz"
-    },
-    {
-      "date": "2026-12-06",
-      "code": "source_blank",
-      "reason": "Source returned 3744 observations, all with null dispatch values",
-      "raw": "2026-12-06-892218615e3cbda9d5480158dca5c006b56f986f6953489e8e82e4cb0ac9fd3d.json.gz"
+      "raw": "2026-12-08-05f6e5a8140d8ddfc35ea7f94e6c319b01b8e4450f5086572dfac187eb974e2f.json.gz"
     }
   ]
 }
