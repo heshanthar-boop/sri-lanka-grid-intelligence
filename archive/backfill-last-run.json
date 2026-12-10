@@ -1,20 +1,20 @@
 {
-  "checked_utc": "2026-12-09T16:36:26.910758+00:00",
-  "requested_start": "2025-12-09",
-  "requested_end": "2026-12-01",
+  "checked_utc": "2026-12-10T09:33:45.499809+00:00",
+  "requested_start": "2025-12-10",
+  "requested_end": "2026-12-02",
   "batches_completed": 2,
   "batches_total": 2,
   "accepted": [],
   "errors": [
     {
-      "date": "2025-12-21",
-      "reason": "Source returned 3648 observations, all with null dispatch values",
-      "raw": "batch-2025-12-17-2025-12-23-c78de6db301009c4604ffa1a62b29a030d475032b1531f357094d6857c1d0533.json.gz"
-    },
-    {
       "date": "2026-09-10",
       "reason": "Invalid dispatch value",
-      "raw": "batch-2026-09-09-2026-09-15-bf963d02758e3496b5ce8c2c4c086780b45ce2e07f8d11db6991ca280c8836b3.json.gz"
+      "raw": "batch-2026-09-10-2026-09-16-84f2c37185323d5d29753050adbb01506c9123600fbe9f4eea0d0d0822524cbb.json.gz"
+    },
+    {
+      "date": "2025-12-21",
+      "reason": "Source returned 3648 observations, all with null dispatch values",
+      "raw": "batch-2025-12-18-2025-12-24-b0ead6d981f8f7737a190bfdf4e68e695bc014d7ef39b08b01fc1f5a08705936.json.gz"
     }
   ]
 }
