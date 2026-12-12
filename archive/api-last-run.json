@@ -1,10 +1,17 @@
 {
-  "checked_utc": "2026-12-11T07:37:03.540736+00:00",
+  "checked_utc": "2026-12-12T02:27:06.206218+00:00",
   "requested_dates": [
+    "2026-12-11",
     "2026-12-10"
   ],
   "accepted": [],
   "errors": [
+    {
+      "date": "2026-12-11",
+      "code": "source_blank",
+      "reason": "Source returned 3744 observations, all with null dispatch values",
+      "raw": "2026-12-11-dd142c195c462b74579198ee2c34cc5151e23d4956f9b1870630744fb1a5b148.json.gz"
+    },
     {
       "date": "2026-12-10",
       "code": "source_blank",
