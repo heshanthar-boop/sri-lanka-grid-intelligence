@@ -1,12 +1,19 @@
 {
-  "checked_utc": "2026-12-13T09:07:03.387719+00:00",
+  "checked_utc": "2026-12-14T00:52:45.265709+00:00",
   "requested_dates": [
+    "2026-12-13",
     "2026-12-12",
     "2026-12-11",
     "2026-12-10"
   ],
   "accepted": [],
   "errors": [
+    {
+      "date": "2026-12-13",
+      "code": "source_empty",
+      "reason": "Source returned no observations",
+      "raw": "2026-12-13-10e1176857b0709fc5f4175f617e63cdb5bfa24871fc1d06f06e22fc31a326eb.json.gz"
+    },
     {
       "date": "2026-12-12",
       "code": "source_empty",
