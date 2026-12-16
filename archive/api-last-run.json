@@ -1,15 +1,15 @@
 {
-  "checked_utc": "2026-12-16T09:30:06.204214+00:00",
+  "checked_utc": "2026-12-16T22:37:50.525411+00:00",
   "requested_dates": [
-    "2026-12-15"
+    "2026-12-16"
   ],
-  "accepted": [
+  "accepted": [],
+  "errors": [
     {
-      "date": "2026-12-15",
-      "observations": 3744,
-      "plants": 39,
-      "raw": "2026-12-15-c9d637b73dca90d2aa3d566bdc90fbb27a7168489b6aa48bb565f724d5dee9a0.json.gz"
+      "date": "2026-12-16",
+      "code": "source_blank",
+      "reason": "Source returned 3744 observations, all with null dispatch values",
+      "raw": "2026-12-16-96c53b69dce5d402f4ecf02f55c7938f8ec2ac6eb21b933f568073050f28ae0e.json.gz"
     }
-  ],
-  "errors": []
+  ]
 }
