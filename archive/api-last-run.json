@@ -1,14 +1,14 @@
 {
-  "checked_utc": "2026-12-15T15:25:15.491971+00:00",
+  "checked_utc": "2026-12-16T09:30:06.204214+00:00",
   "requested_dates": [
-    "2026-12-14"
+    "2026-12-15"
   ],
   "accepted": [
     {
-      "date": "2026-12-14",
+      "date": "2026-12-15",
       "observations": 3744,
       "plants": 39,
-      "raw": "2026-12-14-34492eed96f6380881337d021f2fb92cebaa8ae3edb59b8036483aa72a7b87e7.json.gz"
+      "raw": "2026-12-15-c9d637b73dca90d2aa3d566bdc90fbb27a7168489b6aa48bb565f724d5dee9a0.json.gz"
     }
   ],
   "errors": []
