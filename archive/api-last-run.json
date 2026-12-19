@@ -1,22 +1,16 @@
 {
-  "checked_utc": "2026-12-19T14:58:33.853743+00:00",
+  "checked_utc": "2026-12-19T19:06:42.465369+00:00",
   "requested_dates": [
+    "2026-12-19",
     "2026-12-18",
     "2026-12-17"
   ],
   "accepted": [],
   "errors": [
     {
-      "date": "2026-12-18",
-      "code": "source_blank",
-      "reason": "Source returned 3744 observations, all with null dispatch values",
-      "raw": "2026-12-18-ceeb8aa18f434b546e4d4eaf8267aeba4f3c76aac58e85ea170d4a762f2ff330.json.gz"
-    },
-    {
-      "date": "2026-12-17",
-      "code": "source_blank",
-      "reason": "Source returned 3744 observations, all with null dispatch values",
-      "raw": "2026-12-17-07eefc29bc0dc81c7ef7e94694ef1060668a05ef73a03617aec6d7c41708a3dd.json.gz"
+      "date": "*",
+      "code": "request_failed",
+      "reason": "Metadata fetch failed: HTTP Error 500: Internal Server Error"
     }
   ]
 }
