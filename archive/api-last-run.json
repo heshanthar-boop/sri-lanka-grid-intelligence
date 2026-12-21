@@ -1,36 +1,36 @@
 {
-  "checked_utc": "2026-12-21T00:23:26.216087+00:00",
+  "checked_utc": "2026-12-21T10:29:46.292973+00:00",
   "requested_dates": [
     "2026-12-20",
     "2026-12-19",
     "2026-12-18",
     "2026-12-17"
   ],
-  "accepted": [],
-  "errors": [
+  "accepted": [
     {
       "date": "2026-12-20",
-      "code": "source_empty",
-      "reason": "Source returned no observations",
-      "raw": "2026-12-20-10e1176857b0709fc5f4175f617e63cdb5bfa24871fc1d06f06e22fc31a326eb.json.gz"
+      "observations": 3744,
+      "plants": 39,
+      "raw": "2026-12-20-88f205d8140aa61691cda77e69b245b8174e980c40f869fa0982d6e784e42677.json.gz"
     },
     {
       "date": "2026-12-19",
-      "code": "source_empty",
-      "reason": "Source returned no observations",
-      "raw": "2026-12-19-10e1176857b0709fc5f4175f617e63cdb5bfa24871fc1d06f06e22fc31a326eb.json.gz"
+      "observations": 3744,
+      "plants": 39,
+      "raw": "2026-12-19-9303e0bf07ae00c6be1136b3eb7671f9f77176c116bf1756a8def3a156fa6007.json.gz"
     },
     {
       "date": "2026-12-18",
-      "code": "source_blank",
-      "reason": "Source returned 3744 observations, all with null dispatch values",
-      "raw": "2026-12-18-ceeb8aa18f434b546e4d4eaf8267aeba4f3c76aac58e85ea170d4a762f2ff330.json.gz"
+      "observations": 3744,
+      "plants": 39,
+      "raw": "2026-12-18-a6ff6b8f3736facfce5651629b08601025577a1eb46d6201b5842552f48c35a6.json.gz"
     },
     {
       "date": "2026-12-17",
-      "code": "source_blank",
-      "reason": "Source returned 3744 observations, all with null dispatch values",
-      "raw": "2026-12-17-07eefc29bc0dc81c7ef7e94694ef1060668a05ef73a03617aec6d7c41708a3dd.json.gz"
+      "observations": 3744,
+      "plants": 39,
+      "raw": "2026-12-17-012a371c7e2a04b6c2d2d50a3f0e52a9b0223b265c03ba193fe14e1c409d985a.json.gz"
     }
-  ]
+  ],
+  "errors": []
 }
