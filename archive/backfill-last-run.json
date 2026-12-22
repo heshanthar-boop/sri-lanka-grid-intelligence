@@ -1,7 +1,7 @@
 {
-  "checked_utc": "2026-12-22T10:07:47.873003+00:00",
-  "requested_start": "2025-12-22",
-  "requested_end": "2026-12-14",
+  "checked_utc": "2026-12-22T20:51:44.947964+00:00",
+  "requested_start": "2025-12-23",
+  "requested_end": "2026-12-15",
   "batches_completed": 1,
   "batches_total": 1,
   "accepted": [],
@@ -9,7 +9,7 @@
     {
       "date": "2026-09-10",
       "reason": "Invalid dispatch value",
-      "raw": "batch-2026-09-08-2026-09-14-954fbf626eafb3efb5cdf8c215ccfbde620afbed7814089cabdedcafff5a64dc.json.gz"
+      "raw": "batch-2026-09-09-2026-09-15-bf963d02758e3496b5ce8c2c4c086780b45ce2e07f8d11db6991ca280c8836b3.json.gz"
     }
   ]
 }
