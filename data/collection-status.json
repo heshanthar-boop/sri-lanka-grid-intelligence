@@ -1,17 +1,19 @@
 {
   "schema_version": 1,
-  "checked_utc": "2026-12-24T10:16:49.639455+00:00",
+  "checked_utc": "2026-12-24T20:38:19.300907+00:00",
   "latest_date": "2026-12-22",
   "requested_dates": [
-    "2026-12-23",
-    "2026-12-22",
-    "2026-12-21"
+    "2026-12-24",
+    "2026-12-23"
   ],
-  "accepted_dates": [
-    "2026-12-22",
-    "2026-12-21"
-  ],
+  "accepted_dates": [],
   "unavailable": [
+    {
+      "date": "2026-12-24",
+      "code": "source_blank",
+      "reason": "Source returned 3744 observations, all with null dispatch values",
+      "raw": "2026-12-24-d569d5db809990718032d26b8586ea40b2250b68c5ffc0126b283f444a4fb2d0.json.gz"
+    },
     {
       "date": "2026-12-23",
       "code": "source_blank",
