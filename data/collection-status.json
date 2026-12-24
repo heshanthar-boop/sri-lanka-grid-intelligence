@@ -1,31 +1,22 @@
 {
   "schema_version": 1,
-  "checked_utc": "2026-12-24T01:27:04.747962+00:00",
-  "latest_date": "2026-12-20",
+  "checked_utc": "2026-12-24T10:16:49.639455+00:00",
+  "latest_date": "2026-12-22",
   "requested_dates": [
     "2026-12-23",
     "2026-12-22",
     "2026-12-21"
   ],
-  "accepted_dates": [],
+  "accepted_dates": [
+    "2026-12-22",
+    "2026-12-21"
+  ],
   "unavailable": [
     {
       "date": "2026-12-23",
-      "code": "source_empty",
-      "reason": "Source returned no observations",
-      "raw": "2026-12-23-10e1176857b0709fc5f4175f617e63cdb5bfa24871fc1d06f06e22fc31a326eb.json.gz"
-    },
-    {
-      "date": "2026-12-22",
       "code": "source_blank",
       "reason": "Source returned 3744 observations, all with null dispatch values",
-      "raw": "2026-12-22-b0e586df7fdd2c78d297f36d24a0ed20e6ab2fced7e3dbe83df8330e81acddf8.json.gz"
-    },
-    {
-      "date": "2026-12-21",
-      "code": "source_blank",
-      "reason": "Source returned 3744 observations, all with null dispatch values",
-      "raw": "2026-12-21-3a0f567746ebe2b410f2e59a882883ffbdea38fae5bf67ad154e15ce4a7eeb62.json.gz"
+      "raw": "2026-12-23-af54d3977969b1c7d4e4de5bea51add9ff23392ba23a3ac416e6798fc4ead4df.json.gz"
     }
   ]
 }
