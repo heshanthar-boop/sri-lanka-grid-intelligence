@@ -457,4 +457,4 @@ try{
 refreshArchive();
 setInterval(()=>{if(!document.hidden)refreshArchive()},300000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshArchive()});
-if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js?v=20').catch(()=>{});
+if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js?v=22').catch(()=>{});
