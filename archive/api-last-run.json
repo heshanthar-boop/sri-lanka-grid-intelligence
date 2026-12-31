@@ -1,21 +1,30 @@
 {
-  "checked_utc": "2026-12-31T10:47:59.434523+00:00",
+  "checked_utc": "2026-12-31T21:22:59.598222+00:00",
   "requested_dates": [
+    "2026-12-31",
     "2026-12-30",
     "2026-12-29"
   ],
-  "accepted": [],
+  "accepted": [
+    {
+      "date": "2026-12-29",
+      "observations": 3744,
+      "plants": 39,
+      "raw": "2026-12-29-fb6e79f8455b40eceef84b9f64936fcb601600c1f01a873ed7b2c4ba20675116.json.gz"
+    }
+  ],
   "errors": [
+    {
+      "date": "2026-12-31",
+      "code": "source_blank",
+      "reason": "Source returned 3744 observations, all with null dispatch values",
+      "raw": "2026-12-31-48ae043e5ee67024a976ba95d93e01942a6801be727c6a970e513dcef253d881.json.gz"
+    },
     {
       "date": "2026-12-30",
       "code": "source_blank",
       "reason": "Source returned 3744 observations, all with null dispatch values",
       "raw": "2026-12-30-9e5fb69723ddfafbdaffbd6c6d93305e90b19beb8c0575361fbdf1403e70b0b6.json.gz"
-    },
-    {
-      "date": "2026-12-29",
-      "code": "request_failed",
-      "reason": "HTTP Error 500: Internal Server Error"
     }
   ]
 }
