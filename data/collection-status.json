@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "checked_utc": "2026-12-30T21:19:31.941512+00:00",
+  "checked_utc": "2026-12-31T10:47:59.434523+00:00",
   "latest_date": "2026-12-28",
   "requested_dates": [
     "2026-12-30",
@@ -16,9 +16,8 @@
     },
     {
       "date": "2026-12-29",
-      "code": "source_blank",
-      "reason": "Source returned 3744 observations, all with null dispatch values",
-      "raw": "2026-12-29-e5a7ae13e754b62593083382f75da801652ce19e5a01bd740e16b29add329728.json.gz"
+      "code": "request_failed",
+      "reason": "HTTP Error 500: Internal Server Error"
     }
   ]
 }
