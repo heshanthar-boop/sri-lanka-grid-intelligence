@@ -1,20 +1,20 @@
 {
   "schema_version": 1,
-  "checked_utc": "2027-01-01T10:59:17.437122+00:00",
-  "latest_date": "2026-12-30",
+  "checked_utc": "2027-01-01T21:42:00.521174+00:00",
+  "latest_date": "2026-12-31",
   "requested_dates": [
-    "2026-12-31",
-    "2026-12-30"
+    "2027-01-01",
+    "2026-12-31"
   ],
   "accepted_dates": [
-    "2026-12-30"
+    "2026-12-31"
   ],
   "unavailable": [
     {
-      "date": "2026-12-31",
+      "date": "2027-01-01",
       "code": "source_blank",
       "reason": "Source returned 3744 observations, all with null dispatch values",
-      "raw": "2026-12-31-48ae043e5ee67024a976ba95d93e01942a6801be727c6a970e513dcef253d881.json.gz"
+      "raw": "2027-01-01-d1bd616ea0fc77336fa864ee12736e4a128f13a5c83335436129537694820c71.json.gz"
     }
   ]
 }
