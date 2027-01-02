@@ -1,17 +1,9 @@
 {
-  "checked_utc": "2027-01-01T21:42:00.521174+00:00",
+  "checked_utc": "2027-01-02T10:17:10.966650+00:00",
   "requested_dates": [
-    "2027-01-01",
-    "2026-12-31"
+    "2027-01-01"
   ],
-  "accepted": [
-    {
-      "date": "2026-12-31",
-      "observations": 3744,
-      "plants": 39,
-      "raw": "2026-12-31-c0bc2bd0a444254392adbe8825966ec22eb7405bbdf9f6d08e5ebb280cc807bb.json.gz"
-    }
-  ],
+  "accepted": [],
   "errors": [
     {
       "date": "2027-01-01",

@@ -1,14 +1,11 @@
 {
   "schema_version": 1,
-  "checked_utc": "2027-01-01T21:42:00.521174+00:00",
+  "checked_utc": "2027-01-02T10:17:10.966650+00:00",
   "latest_date": "2026-12-31",
   "requested_dates": [
-    "2027-01-01",
-    "2026-12-31"
+    "2027-01-01"
   ],
-  "accepted_dates": [
-    "2026-12-31"
-  ],
+  "accepted_dates": [],
   "unavailable": [
     {
       "date": "2027-01-01",
